@@ -22,7 +22,7 @@ val convertTo64BitPatch = resourcePatch(
         "armeabi-v7a and x86). The engine's native loading is exception-guarded in the stock " +
         "code and falls back to its Java implementation, so the game becomes ABI-neutral " +
         "and installs on 64-bit-only devices.",
-    default = true
+    default = false
 ) {
     compatibleWith(COMPATIBILITY_FLAPPY_BIRD)
 

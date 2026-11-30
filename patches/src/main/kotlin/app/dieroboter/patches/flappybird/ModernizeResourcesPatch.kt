@@ -47,7 +47,7 @@ private val LOCALE_DIRS = listOf(
 val modernizeResourcesPatch = resourcePatch(
     name = "Modernize manifest and resources",
     description = "Makes the game activity the launcher and removes the splash screen and AdMob activity, drops the INTERNET and ACCESS_NETWORK_STATE permissions, raises the SDK levels to the port's min 14 / target 34 (current Android refuses to install the stock target 15), adds an adaptive launcher icon, removes the dead Google sign-in resources, and replaces the sound effects with re-encoded versions.",
-    default = true
+    default = false
 ) {
     compatibleWith(COMPATIBILITY_FLAPPY_BIRD)
 
