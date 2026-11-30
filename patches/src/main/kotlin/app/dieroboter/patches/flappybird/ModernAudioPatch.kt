@@ -15,8 +15,8 @@ import com.android.tools.smali.dexlib2.immutable.value.ImmutableLongEncodedValue
  * Modern audio behaviour for the sound effects:
  *  - the SoundPool is created with AudioAttributes USAGE_GAME / CONTENT_TYPE_SONIFICATION
  *    (the stock one uses the legacy stream-type constructor);
- *  - effects are silent in silent / vibrate ringer mode and play at 40% while another
- *    app is actively playing media (music, podcasts, video);
+ *  - effects play at 40% while another app is actively playing media
+ *    (music, podcasts, video);
  * The gain is re-checked at most every 500 ms.
  */
 
@@ -60,7 +60,7 @@ private val GAIN = """
     return v0
 """
 
-// 0 in silent / vibrate mode; 0.4 while another app actively plays media; else 1.
+// 0.4 while another app actively plays media; else 1.
 private val COMPUTE = """
     const/high16 v3, 0x3f800000
     sget-object v0, $M->fbxContext:Landroid/content/Context;
@@ -70,13 +70,6 @@ private val COMPUTE = """
     move-result-object v0
     check-cast v0, Landroid/media/AudioManager;
     if-eqz v0, :done
-    invoke-virtual {v0}, Landroid/media/AudioManager;->getRingerMode()I
-    move-result v1
-    const/4 v2, 0x2
-    if-eq v1, v2, :normal
-    const/4 v3, 0x0
-    goto :done
-    :normal
     sget v1, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
     const/16 v2, 0x1a
     if-lt v1, v2, :done
@@ -119,7 +112,7 @@ private val SCALE = """
 @Suppress("unused")
 val modernAudioPatch = bytecodePatch(
     name = "Modern audio behavior",
-    description = "Tags the sound effects as game audio, mutes them in silent or vibrate mode, and plays them at " +
+    description = "Tags the sound effects as game audio and plays them at " +
         "40% while another app is playing media.",
     default = false,
 ) {
