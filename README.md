@@ -15,7 +15,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 ## Patches list
 
 <!-- PATCHES_START -->
-> **[v1.5.7-dev.1](https://github.com/dieroboter/morphe-patches/releases/tag/v1.5.7-dev.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;49 patches total
+> **[v1.5.7-dev.2](https://github.com/dieroboter/morphe-patches/releases/tag/v1.5.7-dev.2)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;49 patches total
 <details>
 <summary>File Manager&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
 <br>
@@ -51,7 +51,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 | [Convert to 64-bit](#convert-to-64-bit) | Removes the bundled 32-bit native libraries (libandengine.so for armeabi, armeabi-v7a and x86). The engine's native loading is exception-guarded in the stock code and falls back to its Java implementation, so the game becomes ABI-neutral and installs on 64-bit-only devices. |  |
 | [Desktop windowing](#desktop-windowing) | Makes the game resizable in desktop windows, split screen and freeform windows without restarting the current round. The game keeps its aspect ratio inside the window. |  |
 | [Mark as game](#mark-as-game) | Declares the app as a game, so Android lists it with games and can apply its game settings (Game Mode, Game Dashboard). |  |
-| [Modern audio behavior](#modern-audio-behavior) | Tags the sound effects as game audio, mutes them in silent or vibrate mode, and plays them at 40% while another app is playing media. |  |
+| [Modern audio behavior](#modern-audio-behavior) | Tags the sound effects as game audio and plays them at 40% while another app is playing media. |  |
 | [Modernize manifest and resources](#modernize-manifest-and-resources) | Makes the game activity the launcher and removes the splash screen and AdMob activity, drops the INTERNET and ACCESS_NETWORK_STATE permissions, raises the SDK levels to the port's min 14 / target 34 (current Android refuses to install the stock target 15), adds an adaptive launcher icon, removes the dead Google sign-in resources, and replaces the sound effects with re-encoded versions. |  |
 | [Remove ads and Google services hooks](#remove-ads-and-google-services-hooks) | Hides the AdMob banner and removes the ad request so no ad is ever loaded, disconnects the Google Play Games activity hook, and removes the port-removed tap-zone handler and scene trigger tied to the old services UI. |  |
 

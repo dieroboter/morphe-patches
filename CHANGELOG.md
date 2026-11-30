@@ -1,3 +1,9 @@
+## [1.5.7-dev.2](https://github.com/dieroboter/morphe-patches/compare/v1.5.7-dev.1...v1.5.7-dev.2) (2026-11-30)
+
+### Bug Fixes
+
+* play Flappy Bird sound effects in silent and vibrate mode ([493820a](https://github.com/dieroboter/morphe-patches/commit/493820ac6f4ab252f07f8a47afaed4ce6127bb54))
+
 ## [1.5.7-dev.1](https://github.com/dieroboter/morphe-patches/compare/v1.5.6...v1.5.7-dev.1) (2026-11-30)
 
 ### New Features
