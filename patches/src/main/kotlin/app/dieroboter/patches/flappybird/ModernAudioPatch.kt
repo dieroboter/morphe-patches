@@ -17,7 +17,6 @@ import com.android.tools.smali.dexlib2.immutable.value.ImmutableLongEncodedValue
  *    (the stock one uses the legacy stream-type constructor);
  *  - effects are silent in silent / vibrate ringer mode and play at 40% while another
  *    app is actively playing media (music, podcasts, video);
- *  - the game never requests audio focus, so other apps' music keeps playing.
  * The gain is re-checked at most every 500 ms.
  */
 
@@ -121,7 +120,7 @@ private val SCALE = """
 val modernAudioPatch = bytecodePatch(
     name = "Modern audio behavior",
     description = "Tags the sound effects as game audio, mutes them in silent or vibrate mode, and plays them at " +
-        "40% while another app is playing media. The game never takes audio focus, so your music keeps playing.",
+        "40% while another app is playing media.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_FLAPPY_BIRD)
