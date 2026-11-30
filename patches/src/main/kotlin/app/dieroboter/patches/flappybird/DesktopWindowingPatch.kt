@@ -17,7 +17,7 @@ val desktopWindowingPatch = resourcePatch(
     name = "Desktop windowing",
     description = "Makes the game resizable in desktop windows, split screen and freeform windows without " +
         "restarting the current round. The game keeps its aspect ratio inside the window.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_FLAPPY_BIRD)
     // runs after it: that patch sets resizeableActivity="false" on the game activity

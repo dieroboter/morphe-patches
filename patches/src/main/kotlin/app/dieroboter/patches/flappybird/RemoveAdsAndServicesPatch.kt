@@ -30,7 +30,7 @@ val removeAdsAndServicesPatch = bytecodePatch(
     description = "Hides the AdMob banner and removes the ad request so no ad is ever loaded, " +
         "disconnects the Google Play Games activity hook, and removes the port-removed " +
         "tap-zone handler and scene trigger tied to the old services UI.",
-    default = false
+    default = true
 ) {
     compatibleWith(COMPATIBILITY_FLAPPY_BIRD)
 

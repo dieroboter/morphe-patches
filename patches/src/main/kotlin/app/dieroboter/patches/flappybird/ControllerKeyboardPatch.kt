@@ -107,7 +107,7 @@ val controllerKeyboardPatch = bytecodePatch(
     name = "Controller and keyboard support",
     description = "Gamepad A, X and Start, keyboard Space and Enter, and D-pad centre and up act as a tap: " +
         "they press Play on the menus and flap during play.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_FLAPPY_BIRD)
 

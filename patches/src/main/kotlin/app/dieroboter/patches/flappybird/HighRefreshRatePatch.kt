@@ -381,7 +381,7 @@ val highRefreshRatePatch = bytecodePatch(
         "original fixed 60 steps per second of real time, so gameplay is identical at 60, 90 or 120 Hz. Bird, " +
         "pipes and ground are drawn at an exact prediction of their next logic step (no added input delay); " +
         "menus, the score panel and fades continue their motion between steps.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_FLAPPY_BIRD)
 

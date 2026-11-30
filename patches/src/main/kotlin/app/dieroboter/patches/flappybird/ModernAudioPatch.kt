@@ -114,7 +114,7 @@ val modernAudioPatch = bytecodePatch(
     name = "Modern audio behavior",
     description = "Tags the sound effects as game audio and plays them at " +
         "40% while another app is playing media.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_FLAPPY_BIRD)
 

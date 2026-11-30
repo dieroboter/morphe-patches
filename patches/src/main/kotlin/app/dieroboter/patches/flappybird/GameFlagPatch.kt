@@ -16,7 +16,7 @@ val gameFlagPatch = resourcePatch(
     name = "Mark as game",
     description = "Declares the app as a game, so Android lists it with games and can apply its game " +
         "settings (Game Mode, Game Dashboard).",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_FLAPPY_BIRD)
 
