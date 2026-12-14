@@ -19,7 +19,7 @@ private const val AD_REQUEST = "Lcom/google/android/gms/ads/AdRequest;"
 private const val AD_MANAGER_REQUEST = "Lcom/google/android/gms/ads/admanager/AdManagerAdRequest;"
 
 /**
- * Disable all ads and ad components (Klondike Solitaire 5.9).
+ * Disable all ads and ad components (Klondike Solitaire 6.0).
  *
  * The ad stack is Google AdMob mediation (publisher ca-app-pub-1158309768049631)
  * with Meta Audience Network bidding into it, plus Amazon Publisher Services
