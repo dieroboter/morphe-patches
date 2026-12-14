@@ -1,3 +1,10 @@
+## [1.6.2-dev.2](https://github.com/dieroboter/morphe-patches/compare/v1.6.2-dev.1...v1.6.2-dev.2) (2026-12-14)
+
+### Bug Fixes
+
+* cover AdManager interstitial load in Solitaire ads patch ([925027d](https://github.com/dieroboter/morphe-patches/commit/925027d241c89595b2fd39c3d84f01c0c21b68fd))
+* strip Amazon Privacy Pass permission in WiFi FTP Server ([b9a2262](https://github.com/dieroboter/morphe-patches/commit/b9a2262b9a1d5d4e3534496e186d45344f74fd08))
+
 ## [1.6.2-dev.1](https://github.com/dieroboter/morphe-patches/compare/v1.6.1...v1.6.2-dev.1) (2026-12-14)
 
 ### Updated App Support
