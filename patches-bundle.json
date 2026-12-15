@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-14T08:00:49",
-  "description": "## [1.6.2](https://github.com/dieroboter/morphe-patches/compare/v1.6.1...v1.6.2) (2026-12-14)\n\n### Bug Fixes\n\n* cover AdManager interstitial load in Solitaire ads patch ([925027d](https://github.com/dieroboter/morphe-patches/commit/925027d241c89595b2fd39c3d84f01c0c21b68fd))\n* strip Amazon Privacy Pass permission in WiFi FTP Server ([b9a2262](https://github.com/dieroboter/morphe-patches/commit/b9a2262b9a1d5d4e3534496e186d45344f74fd08))\n\n### Updated App Support\n\n* support Solitaire 6.0 ([4c4770f](https://github.com/dieroboter/morphe-patches/commit/4c4770f5a9ed7939d8c30e0425cebe3fad44366f))\n* support WiFi FTP Server 2.4.3 ([79f305b](https://github.com/dieroboter/morphe-patches/commit/79f305b9eaaf43c552b6397f6ba1d9389176a992))",
-  "download_url": "https://github.com/dieroboter/morphe-patches/releases/download/v1.6.2/patches-1.6.2.mpp",
+  "created_at": "2026-12-15T05:56:09",
+  "description": "## [1.6.3-dev.3](https://github.com/dieroboter/morphe-patches/compare/v1.6.3-dev.2...v1.6.3-dev.3) (2026-12-15)\n\n### Bug Fixes\n\n* check both play button coordinates in Flappy Bird keyboard patch ([9e0be25](https://github.com/dieroboter/morphe-patches/commit/9e0be25ffdcb60e996c74f7cb9dfc4cebbca6a4e))\n* declare ads patch dependency in Flappy Bird modernize patch ([e572a5f](https://github.com/dieroboter/morphe-patches/commit/e572a5f6a7e9e8d3419286d567a471aa2b34ab3b))\n* list all supported apps in bundle description ([4383f82](https://github.com/dieroboter/morphe-patches/commit/4383f824d436ed48497d634727abaadf48ebb603))\n* use range invoke for volume scaling in Flappy Bird ([6609f68](https://github.com/dieroboter/morphe-patches/commit/6609f68c0ba5d7d0b7e4e0c7effc976cab778527))",
+  "download_url": "https://github.com/dieroboter/morphe-patches/releases/download/v1.6.3-dev.3/patches-1.6.3-dev.3.mpp",
   "signature_download_url": "",
-  "version": "1.6.2"
+  "version": "1.6.3-dev.3"
 }
