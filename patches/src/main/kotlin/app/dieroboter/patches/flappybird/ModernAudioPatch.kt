@@ -71,7 +71,10 @@ private val GAIN = """
     return v0
 """
 
-// 0.4 while another app actively plays media; else 1.
+// 0.4 while another app actively plays media; else 1. The list from
+// getActivePlaybackConfigurations() is already filtered to active players by
+// the system server for non-system apps, so no per-config state check is
+// needed (AudioPlaybackConfiguration.isActive() is not public API).
 private val COMPUTE = """
     const/high16 v3, 0x3f800000
     sget-object v0, $M->fbxContext:Landroid/content/Context;
@@ -95,13 +98,6 @@ private val COMPUTE = """
     invoke-interface {v0}, Ljava/util/Iterator;->next()Ljava/lang/Object;
     move-result-object v1
     check-cast v1, Landroid/media/AudioPlaybackConfiguration;
-    sget v2, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
-    const/16 v4, 0x1e
-    if-lt v2, v4, :any_state
-    invoke-virtual {v1}, Landroid/media/AudioPlaybackConfiguration;->isActive()Z
-    move-result v2
-    if-eqz v2, :loop
-    :any_state
     invoke-virtual {v1}, Landroid/media/AudioPlaybackConfiguration;->getAudioAttributes()Landroid/media/AudioAttributes;
     move-result-object v1
     invoke-virtual {v1}, Landroid/media/AudioAttributes;->getUsage()I
