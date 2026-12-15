@@ -159,12 +159,14 @@ val modernAudioPatch = bytecodePatch(
             val range = getInstruction<RegisterRangeInstruction>(play)
             val left = range.startRegister + 2
             val right = range.startRegister + 3
+            // Range form: left/right derive from a range instruction and can
+            // legally exceed v15, which plain invoke-static cannot encode.
             addInstructions(
                 play,
                 """
-                    invoke-static {v$left}, $M->fbxScale(F)F
+                    invoke-static/range {v$left .. v$left}, $M->fbxScale(F)F
                     move-result v$left
-                    invoke-static {v$right}, $M->fbxScale(F)F
+                    invoke-static/range {v$right .. v$right}, $M->fbxScale(F)F
                     move-result v$right
                 """,
             )
