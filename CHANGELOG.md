@@ -1,3 +1,11 @@
+## [1.6.3-dev.2](https://github.com/dieroboter/morphe-patches/compare/v1.6.3-dev.1...v1.6.3-dev.2) (2026-12-15)
+
+### Bug Fixes
+
+* drop non-public isActive call in Flappy Bird audio gain ([a3b7978](https://github.com/dieroboter/morphe-patches/commit/a3b7978a9709840a313d4bae9a2bc65a3d52957d))
+* reset rendering state on Flappy Bird relaunch ([0cfcd4e](https://github.com/dieroboter/morphe-patches/commit/0cfcd4e17d3eaa4795efbe598af990edd71617c2))
+* update existing ic_launcher_background color in Flappy Bird and WiFi FTP Server ([3e5f882](https://github.com/dieroboter/morphe-patches/commit/3e5f88268eec8ddf1899d97202484a9e9707f05e))
+
 ## [1.6.3-dev.1](https://github.com/dieroboter/morphe-patches/compare/v1.6.2...v1.6.3-dev.1) (2026-12-15)
 
 ### Bug Fixes
