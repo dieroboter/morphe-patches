@@ -1,3 +1,13 @@
+## [1.6.3-dev.1](https://github.com/dieroboter/morphe-patches/compare/v1.6.2...v1.6.3-dev.1) (2026-12-15)
+
+### Bug Fixes
+
+* address RateUsPreference receiver as p0 in GIF Maker rate patch ([94826d0](https://github.com/dieroboter/morphe-patches/commit/94826d02c300dd43a30275d18d68f5e354887e2f))
+* avoid duplicate Crashlytics meta-data and assert wrapper anchors in WiFi FTP Server ([2de4fba](https://github.com/dieroboter/morphe-patches/commit/2de4fba3baa2d792e02d49369c135b1f9a6606ca))
+* guard Flappy Bird SoundPool creation below API 21 ([7366447](https://github.com/dieroboter/morphe-patches/commit/73664470c48729d4c78ab4ef3fe43b38c2281668))
+* resolve setEnabled constant from the call in Geometry Dash Meltdown, Geometry Dash SubZero and Geometry Dash World ([d9b561f](https://github.com/dieroboter/morphe-patches/commit/d9b561f9dbba4c56632355d8bd8428b793ec06b7))
+* use window size in multi-window and guard getRealMetrics in Flappy Bird layout ([4d2b7f5](https://github.com/dieroboter/morphe-patches/commit/4d2b7f5fd9d2201040cdeedbba4b63868dcc77af))
+
 ## [1.6.2](https://github.com/dieroboter/morphe-patches/compare/v1.6.1...v1.6.2) (2026-12-14)
 
 ### Bug Fixes
