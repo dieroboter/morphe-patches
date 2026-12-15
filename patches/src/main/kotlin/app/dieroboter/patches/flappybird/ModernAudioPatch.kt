@@ -22,8 +22,13 @@ import com.android.tools.smali.dexlib2.immutable.value.ImmutableLongEncodedValue
 
 private const val M = SOUND_MANAGER
 
-// SoundPool tagged as game sound effects.
+// SoundPool tagged as game sound effects. AudioAttributes/SoundPool.Builder
+// are API 21; below that (the patched manifest declares minSdk 14) fall back
+// to the stock legacy constructor instead of crashing at launch.
 private val POOL = """
+    sget v0, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
+    const/16 v1, 0x15
+    if-lt v0, v1, :legacy
     new-instance v0, Landroid/media/AudioAttributes${'$'}Builder;
     invoke-direct {v0}, Landroid/media/AudioAttributes${'$'}Builder;-><init>()V
     const/16 v1, 0xe
@@ -38,6 +43,12 @@ private val POOL = """
     invoke-virtual {v1, v0}, Landroid/media/SoundPool${'$'}Builder;->setAudioAttributes(Landroid/media/AudioAttributes;)Landroid/media/SoundPool${'$'}Builder;
     invoke-virtual {v1}, Landroid/media/SoundPool${'$'}Builder;->build()Landroid/media/SoundPool;
     move-result-object v0
+    return-object v0
+    :legacy
+    new-instance v0, Landroid/media/SoundPool;
+    const/4 v1, 0x3
+    const/4 v2, 0x0
+    invoke-direct {v0, p0, v1, v2}, Landroid/media/SoundPool;-><init>(III)V
     return-object v0
 """
 
@@ -123,7 +134,7 @@ val modernAudioPatch = bytecodePatch(
             addStaticField("fbxContext", "Landroid/content/Context;")
             addStaticField("fbxGainTime", "J", ImmutableLongEncodedValue(-1000L))
             addStaticField("fbxGain", "F", ImmutableFloatEncodedValue(1f))
-            addSmaliMethod("fbxPool", listOf("I"), "Landroid/media/SoundPool;", 2, POOL)
+            addSmaliMethod("fbxPool", listOf("I"), "Landroid/media/SoundPool;", 3, POOL)
             addSmaliMethod("fbxGain", emptyList(), "F", 6, GAIN)
             addSmaliMethod("fbxComputeGain", emptyList(), "F", 5, COMPUTE)
             addSmaliMethod("fbxScale", listOf("F"), "F", 1, SCALE)
