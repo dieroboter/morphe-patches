@@ -1,3 +1,12 @@
+## [1.6.3-dev.3](https://github.com/dieroboter/morphe-patches/compare/v1.6.3-dev.2...v1.6.3-dev.3) (2026-12-15)
+
+### Bug Fixes
+
+* check both play button coordinates in Flappy Bird keyboard patch ([9e0be25](https://github.com/dieroboter/morphe-patches/commit/9e0be25ffdcb60e996c74f7cb9dfc4cebbca6a4e))
+* declare ads patch dependency in Flappy Bird modernize patch ([e572a5f](https://github.com/dieroboter/morphe-patches/commit/e572a5f6a7e9e8d3419286d567a471aa2b34ab3b))
+* list all supported apps in bundle description ([4383f82](https://github.com/dieroboter/morphe-patches/commit/4383f824d436ed48497d634727abaadf48ebb603))
+* use range invoke for volume scaling in Flappy Bird ([6609f68](https://github.com/dieroboter/morphe-patches/commit/6609f68c0ba5d7d0b7e4e0c7effc976cab778527))
+
 ## [1.6.3-dev.2](https://github.com/dieroboter/morphe-patches/compare/v1.6.3-dev.1...v1.6.3-dev.2) (2026-12-15)
 
 ### Bug Fixes
