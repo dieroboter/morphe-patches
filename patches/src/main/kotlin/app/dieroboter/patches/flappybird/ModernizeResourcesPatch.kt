@@ -50,6 +50,9 @@ val modernizeResourcesPatch = resourcePatch(
     default = true
 ) {
     compatibleWith(COMPATIBILITY_FLAPPY_BIRD)
+    // This patch removes the AdActivity and the INTERNET permissions, so the
+    // AdView code must be gone too; never apply one without the other.
+    dependsOn(removeAdsAndServicesPatch)
 
     execute {
         document("AndroidManifest.xml").use { document ->
