@@ -144,10 +144,21 @@ val modernAudioPatch = bytecodePatch(
                     it.opcode == Opcode.NEW_INSTANCE && it.refString() == "Landroid/media/SoundPool;"
                 }
                 val reg = getInstruction<com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction>(created).registerA
-                // keep the instruction count: new-instance -> static call, <init> -> move-result
+                if (ctor != created + 3) throw PatchException("Unexpected SoundPool construction shape")
+                // The two slots between new-instance and <init> must be the
+                // const loads of the legacy (maxStreams, 3, 0) arguments;
+                // anything else means the shape changed and overwriting
+                // them could corrupt a live register.
+                for (slot in listOf(created + 1, created + 2)) {
+                    val opcode = implementation!!.instructions[slot].opcode
+                    if (opcode != Opcode.CONST_4 && opcode != Opcode.CONST_16) {
+                        throw PatchException("Unexpected SoundPool argument load at $slot: $opcode")
+                    }
+                }
+                // Keep the instruction count: new-instance -> static call,
+                // first const slot -> move-result, second const and <init> -> nop.
                 replaceInstruction(created, "invoke-static {p1}, $M->fbxPool(I)Landroid/media/SoundPool;")
                 replaceInstruction(created + 1, "move-result-object v$reg")
-                if (ctor != created + 3) throw PatchException("Unexpected SoundPool construction shape")
                 replaceInstruction(created + 2, "nop")
                 replaceInstruction(ctor, "nop")
             }
@@ -156,6 +167,9 @@ val modernAudioPatch = bytecodePatch(
         // Scale left / right volume right before SoundPool.play.
         mutableClassDefBy(SOUND).requireMethod("d").apply {
             val play = requireFirstIndex { it.refString() == "Landroid/media/SoundPool;->play(IFFIIF)I" }
+            if (implementation!!.instructions[play].opcode != Opcode.INVOKE_VIRTUAL_RANGE) {
+                throw PatchException("SoundPool.play is not a range invoke")
+            }
             val range = getInstruction<RegisterRangeInstruction>(play)
             val left = range.startRegister + 2
             val right = range.startRegister + 3
