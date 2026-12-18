@@ -1,3 +1,9 @@
+## [1.6.4-dev.1](https://github.com/dieroboter/morphe-patches/compare/v1.6.3...v1.6.4-dev.1) (2026-12-18)
+
+### Updated App Support
+
+* support MediaInfo 26.12 ([7302517](https://github.com/dieroboter/morphe-patches/commit/73025174d9433fb951306c7aaf8a8ca8dde00cde))
+
 ## [1.6.3](https://github.com/dieroboter/morphe-patches/compare/v1.6.2...v1.6.3) (2026-12-15)
 
 ### Bug Fixes
