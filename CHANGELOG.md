@@ -1,3 +1,10 @@
+## [1.6.5-dev.2](https://github.com/dieroboter/morphe-patches/compare/v1.6.5-dev.1...v1.6.5-dev.2) (2026-12-19)
+
+### Bug Fixes
+
+* reject NaN dimensions and assert register shapes in Flappy Bird ([19cf623](https://github.com/dieroboter/morphe-patches/commit/19cf6234819d7538f236619fed695f354b469df4))
+* stop home tool scan at first register write in GIF Maker ([653d80e](https://github.com/dieroboter/morphe-patches/commit/653d80e7253155b9e91140f6ec9e541d29d99242))
+
 ## [1.6.5-dev.1](https://github.com/dieroboter/morphe-patches/compare/v1.6.4...v1.6.5-dev.1) (2026-12-18)
 
 ### Bug Fixes
