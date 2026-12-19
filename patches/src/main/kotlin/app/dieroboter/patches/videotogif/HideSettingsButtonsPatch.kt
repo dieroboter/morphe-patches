@@ -9,7 +9,6 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import org.w3c.dom.Element
 
 private val HIDDEN_SETTINGS_KEYS = setOf(
@@ -144,9 +143,9 @@ val hideSettingsButtonsPatch = bytecodePatch(
         // cannot match past a rewrite.
         val rateLoad = (arrayIndex - 1 downTo 0).firstOrNull { index ->
             val instruction = instructions[index]
+            // TwoRegisterInstruction extends OneRegisterInstruction, so
+            // this also catches two-register writes to registerC.
             (instruction as? OneRegisterInstruction)?.registerA ==
-                arrayInstruction.registerC ||
-                (instruction as? TwoRegisterInstruction)?.registerA ==
                 arrayInstruction.registerC
         }
         val rateRef = rateLoad?.let {
