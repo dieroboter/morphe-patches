@@ -1,3 +1,12 @@
+## [1.6.5-dev.1](https://github.com/dieroboter/morphe-patches/compare/v1.6.4...v1.6.5-dev.1) (2026-12-18)
+
+### Bug Fixes
+
+* guard frame delta, degenerate dimensions and register assumptions in Flappy Bird ([a8a6238](https://github.com/dieroboter/morphe-patches/commit/a8a623892f35aec9446ac39f261f0ebb14ec2740))
+* insert consent disable constant at the call in Geometry Dash Meltdown, Geometry Dash SubZero and Geometry Dash World ([0c8f14b](https://github.com/dieroboter/morphe-patches/commit/0c8f14b83ba3708664b4e8f909422a805857520a))
+* pin consent task fingerprint with second string in WiFi FTP Server ([70b3c59](https://github.com/dieroboter/morphe-patches/commit/70b3c59cc30546f6268c7776c1b3af9c9a684c52))
+* verify dropped home tool is Rate in GIF Maker ([8e6a1a2](https://github.com/dieroboter/morphe-patches/commit/8e6a1a28cf1b23aff5cf9cbcb240a89b6fd4af92))
+
 ## [1.6.4](https://github.com/dieroboter/morphe-patches/compare/v1.6.3...v1.6.4) (2026-12-18)
 
 ### Updated App Support
