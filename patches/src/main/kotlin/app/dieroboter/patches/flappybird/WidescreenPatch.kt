@@ -302,9 +302,9 @@ private const val ADAPTIVE_COMPUTE_BLOCK = """
     int-to-float v0, v0
     :have_dims
     const/4 v2, 0x0
-    cmpg-float v3, v0, v2
+    cmpl-float v3, v0, v2
     if-lez v3, :bad_dims
-    cmpg-float v3, v1, v2
+    cmpl-float v3, v1, v2
     if-lez v3, :bad_dims
     div-float/2addr v1, v0
     const/high16 v0, 0x43900000

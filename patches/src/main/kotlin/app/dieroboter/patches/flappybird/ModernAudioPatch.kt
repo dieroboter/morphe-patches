@@ -149,10 +149,43 @@ val modernAudioPatch = bytecodePatch(
                 // const loads of the legacy (maxStreams, 3, 0) arguments;
                 // anything else means the shape changed and overwriting
                 // them could corrupt a live register.
-                for (slot in listOf(created + 1, created + 2)) {
-                    val opcode = implementation!!.instructions[slot].opcode
-                    if (opcode != Opcode.CONST_4 && opcode != Opcode.CONST_16) {
-                        throw PatchException("Unexpected SoundPool argument load at $slot: $opcode")
+                val constRegisters = listOf(created + 1, created + 2).map { slot ->
+                    val instruction = implementation!!.instructions[slot]
+                    if (instruction.opcode != Opcode.CONST_4 &&
+                        instruction.opcode != Opcode.CONST_16
+                    ) {
+                        throw PatchException(
+                            "Unexpected SoundPool argument load at $slot: ${instruction.opcode}"
+                        )
+                    }
+                    (instruction as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA
+                }
+                // Those registers are overwritten/nopped below; neither may
+                // be mentioned again in the constructor. Conservative scan:
+                // any later mention fails the patch loudly.
+                val instructions = implementation!!.instructions
+                for (index in ctor + 1 until instructions.size) {
+                    val instruction = instructions[index]
+                    val mentioned = when (instruction) {
+                        is com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction ->
+                            listOf(instruction.registerA)
+                        is com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction ->
+                            listOf(instruction.registerA, instruction.registerB)
+                        is com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction ->
+                            listOf(
+                                instruction.registerC, instruction.registerD,
+                                instruction.registerE, instruction.registerF,
+                                instruction.registerG
+                            ).take(instruction.registerCount)
+                        is com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction ->
+                            (instruction.startRegister until
+                                instruction.startRegister + instruction.registerCount).toList()
+                        else -> emptyList()
+                    }
+                    if (mentioned.any { it in constRegisters }) {
+                        throw PatchException(
+                            "SoundPool argument register read after construction at $index"
+                        )
                     }
                 }
                 // Keep the instruction count: new-instance -> static call,

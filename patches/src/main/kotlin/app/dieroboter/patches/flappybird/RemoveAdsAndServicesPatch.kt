@@ -52,6 +52,9 @@ val removeAdsAndServicesPatch = bytecodePatch(
             val refresh = requireFirstIndex {
                 it.refString() == "Lcom/google/ads/AdView;->refreshDrawableState()V"
             }
+            if (implementation!!.instructions[refresh].opcode != Opcode.INVOKE_VIRTUAL) {
+                throw PatchException("refreshDrawableState is not an invoke-virtual")
+            }
             val receiver = getInstruction<com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction>(refresh).registerC
             // v4 is the scratch for the visibility constant; it must not be
             // the receiver, and this method must have it as a local.
