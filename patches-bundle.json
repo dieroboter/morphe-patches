@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-18T21:44:35",
-  "description": "## [1.6.4](https://github.com/dieroboter/morphe-patches/compare/v1.6.3...v1.6.4) (2026-12-18)\n\n### Updated App Support\n\n* support MediaInfo 26.12 ([7302517](https://github.com/dieroboter/morphe-patches/commit/73025174d9433fb951306c7aaf8a8ca8dde00cde))",
-  "download_url": "https://github.com/dieroboter/morphe-patches/releases/download/v1.6.4/patches-1.6.4.mpp",
+  "created_at": "2026-12-19T00:12:00",
+  "description": "## [1.6.5-dev.3](https://github.com/dieroboter/morphe-patches/compare/v1.6.5-dev.2...v1.6.5-dev.3) (2026-12-19)\n\n### Bug Fixes\n\n* check all register operands in SoundPool scan in Flappy Bird ([5315101](https://github.com/dieroboter/morphe-patches/commit/5315101fad44eef92434bd9b408835f46fc82b96))\n* drop redundant register check in GIF Maker ([d506c3b](https://github.com/dieroboter/morphe-patches/commit/d506c3bb44f14f48f67e11b0644fddbded936684))",
+  "download_url": "https://github.com/dieroboter/morphe-patches/releases/download/v1.6.5-dev.3/patches-1.6.5-dev.3.mpp",
   "signature_download_url": "",
-  "version": "1.6.4"
+  "version": "1.6.5-dev.3"
 }
