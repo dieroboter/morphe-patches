@@ -9,6 +9,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import org.w3c.dom.Element
 
 private val HIDDEN_SETTINGS_KEYS = setOf(
@@ -130,25 +131,33 @@ val hideSettingsButtonsPatch = bytecodePatch(
             throw PatchException("Home tools array not found in HomeFactory.a()")
         }
         val arrayInstruction = instructions[arrayIndex] as Instruction35c
-        // The dropped element is registerC (index 0); verify the load
-        // feeding it is HOME_TOOL_RATE, so a reordered array fails loudly
-        // instead of silently dropping the wrong button.
-        val rateLoad = (arrayIndex - 1 downTo 0).firstOrNull { index ->
-            instructions[index].opcode == Opcode.SGET_OBJECT &&
-                (instructions[index] as? OneRegisterInstruction)?.registerA ==
-                arrayInstruction.registerC
-        }
-        val rateRef = rateLoad?.let {
-            (instructions[it] as? ReferenceInstruction)?.reference?.toString()
-        }
-        if (rateRef != "LL4/j\$b;->HOME_TOOL_RATE:LL4/j\$b;") {
-            throw PatchException("Home tools array index 0 is not HOME_TOOL_RATE")
-        }
         if (arrayInstruction.registerCount != 3) {
             throw PatchException(
                 "Expected 3 home tools in HomeFactory.a(), " +
                     "found ${arrayInstruction.registerCount}"
             )
+        }
+        // The dropped element is registerC (index 0); verify the load
+        // feeding it is HOME_TOOL_RATE, so a reordered array fails loudly
+        // instead of silently dropping the wrong button. The scan stops at
+        // the first instruction writing registerC, so a stale earlier load
+        // cannot match past a rewrite.
+        val rateLoad = (arrayIndex - 1 downTo 0).firstOrNull { index ->
+            val instruction = instructions[index]
+            (instruction as? OneRegisterInstruction)?.registerA ==
+                arrayInstruction.registerC ||
+                (instruction as? TwoRegisterInstruction)?.registerA ==
+                arrayInstruction.registerC
+        }
+        val rateRef = rateLoad?.let {
+            if (instructions[it].opcode == Opcode.SGET_OBJECT) {
+                (instructions[it] as? ReferenceInstruction)?.reference?.toString()
+            } else {
+                null
+            }
+        }
+        if (rateRef != "LL4/j\$b;->HOME_TOOL_RATE:LL4/j\$b;") {
+            throw PatchException("Home tools array index 0 is not HOME_TOOL_RATE")
         }
 
         method.replaceInstruction(
