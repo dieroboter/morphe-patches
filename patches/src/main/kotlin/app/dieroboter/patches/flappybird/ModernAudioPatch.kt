@@ -166,11 +166,18 @@ val modernAudioPatch = bytecodePatch(
                 val instructions = implementation!!.instructions
                 for (index in ctor + 1 until instructions.size) {
                     val instruction = instructions[index]
+                    // Most-specific first: ThreeRegisterInstruction extends
+                    // TwoRegisterInstruction extends OneRegisterInstruction.
                     val mentioned = when (instruction) {
-                        is com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction ->
-                            listOf(instruction.registerA)
+                        is com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction ->
+                            listOf(
+                                instruction.registerA, instruction.registerB,
+                                instruction.registerC
+                            )
                         is com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction ->
                             listOf(instruction.registerA, instruction.registerB)
+                        is com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction ->
+                            listOf(instruction.registerA)
                         is com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction ->
                             listOf(
                                 instruction.registerC, instruction.registerD,
