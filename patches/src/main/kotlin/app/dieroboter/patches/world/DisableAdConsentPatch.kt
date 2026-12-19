@@ -21,8 +21,10 @@ import app.dieroboter.patches.shared.Constants.COMPATIBILITY_GEOMETRY_DASH_WORLD
  * reordering in a future build fails loudly instead of silently flipping
  * whichever instruction sits at the old index.
  * A const/4 loading 0 into the argument register is inserted immediately
- * before the call, rather than flipping the stock constant in place, so a
- * compiler-shared constant can never change another call's argument.
+ * before the call, rather than flipping the stock constant in place, so
+ * earlier uses of a compiler-shared constant are unaffected. The register
+ * itself is overwritten, which is safe here: in 2.2.148 it is reloaded
+ * with the privacy-policy URL before any later read.
  * That disables the flow while leaving the rest
  * of setupGAM — including AppLovinSdk.initialize, which rewarded video
  * depends on — untouched. The Google UMP classes in the stack are driven by
