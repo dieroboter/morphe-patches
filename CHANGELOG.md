@@ -1,3 +1,10 @@
+## [1.6.5-dev.3](https://github.com/dieroboter/morphe-patches/compare/v1.6.5-dev.2...v1.6.5-dev.3) (2026-12-19)
+
+### Bug Fixes
+
+* check all register operands in SoundPool scan in Flappy Bird ([5315101](https://github.com/dieroboter/morphe-patches/commit/5315101fad44eef92434bd9b408835f46fc82b96))
+* drop redundant register check in GIF Maker ([d506c3b](https://github.com/dieroboter/morphe-patches/commit/d506c3bb44f14f48f67e11b0644fddbded936684))
+
 ## [1.6.5-dev.2](https://github.com/dieroboter/morphe-patches/compare/v1.6.5-dev.1...v1.6.5-dev.2) (2026-12-19)
 
 ### Bug Fixes
