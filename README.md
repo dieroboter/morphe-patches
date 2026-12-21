@@ -15,14 +15,14 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 ## Patches list
 
 <!-- PATCHES_START -->
-> **[v1.6.5](https://github.com/dieroboter/morphe-patches/releases/tag/v1.6.5)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;49 patches total
+> **[v1.6.6-dev.1](https://github.com/dieroboter/morphe-patches/releases/tag/v1.6.6-dev.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;49 patches total
 <details>
 <summary>File Manager&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
 <br>
 
 **Supported versions:**
 
-| 3.8.5 |
+| 3.8.7 |
 | :---: |
 
 | Patch | Description | Options |
@@ -120,7 +120,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 
 **Supported versions:**
 
-| 2.0.8 |
+| 2.0.9 |
 | :---: |
 
 | Patch | Description | Options |
