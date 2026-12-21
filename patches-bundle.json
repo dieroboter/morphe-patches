@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-21T22:57:20",
-  "description": "## [1.6.6-dev.1](https://github.com/dieroboter/morphe-patches/compare/v1.6.5...v1.6.6-dev.1) (2026-12-21)\n\n### Bug Fixes\n\n* strip sdk-23 AD_ID declaration in File Manager ([a3db03b](https://github.com/dieroboter/morphe-patches/commit/a3db03b822f118dbf2c196ddcb15d62722dd98c0))\n\n### Updated App Support\n\n* support File Manager 3.8.7 and GIF Maker 2.0.9 ([18f06bf](https://github.com/dieroboter/morphe-patches/commit/18f06bfbbc1351cad68ac717a6fcef7f3cbd6e9f))",
-  "download_url": "https://github.com/dieroboter/morphe-patches/releases/download/v1.6.6-dev.1/patches-1.6.6-dev.1.mpp",
+  "created_at": "2026-12-21T23:01:02",
+  "description": "## [1.6.6-dev.2](https://github.com/dieroboter/morphe-patches/compare/v1.6.6-dev.1...v1.6.6-dev.2) (2026-12-21)\n\n### Bug Fixes\n\n* strip install referrer and license permissions in GIF Maker ([f6afdc8](https://github.com/dieroboter/morphe-patches/commit/f6afdc84192d3f356d01c9bf0615d73750060ce6))",
+  "download_url": "https://github.com/dieroboter/morphe-patches/releases/download/v1.6.6-dev.2/patches-1.6.6-dev.2.mpp",
   "signature_download_url": "",
-  "version": "1.6.6-dev.1"
+  "version": "1.6.6-dev.2"
 }

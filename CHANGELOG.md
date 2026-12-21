@@ -1,3 +1,9 @@
+## [1.6.6-dev.2](https://github.com/dieroboter/morphe-patches/compare/v1.6.6-dev.1...v1.6.6-dev.2) (2026-12-21)
+
+### Bug Fixes
+
+* strip install referrer and license permissions in GIF Maker ([f6afdc8](https://github.com/dieroboter/morphe-patches/commit/f6afdc84192d3f356d01c9bf0615d73750060ce6))
+
 ## [1.6.6-dev.1](https://github.com/dieroboter/morphe-patches/compare/v1.6.5...v1.6.6-dev.1) (2026-12-21)
 
 ### Bug Fixes
