@@ -21,12 +21,14 @@ private const val PREFERENCE = "Landroidx/preference/Preference;"
  * updates their state and titles from the license verdicts.
  *
  * This patch prepends a short, branch-free block to y3() that sets
- * both preferences invisible (Preference.setVisible(false), R8-renamed
+ * the payment row invisible (Preference.setVisible(false), R8-renamed
  * to G0(Z)V on the facade class; its backing field is the one the
- * preference-list flattening reads through isVisible()). The category
- * header and the row therefore never appear in the list. y3()'s own
- * visibility logic only ever hides these two or leaves them as they
- * are, so the prepended hide is never undone.
+ * preference-list flattening reads through isVisible()). Only the row
+ * is hidden: the category also holds the Theme (night_mode) preference,
+ * so hiding the category would take Theme with it. The Premium header
+ * and Theme stay visible. y3()'s own visibility logic only ever hides
+ * these or leaves them as they are, so the prepended hide is never
+ * undone.
  *
  * The preferences deliberately stay in the hierarchy: y3() itself
  * dereferences both lookups later in its body without null checks, and
@@ -47,10 +49,10 @@ private const val PREFERENCE = "Landroidx/preference/Preference;"
 @Suppress("unused")
 val hidePremiumSettingsPatch = bytecodePatch(
     name = "Hide premium section in settings",
-    description = "Hides the Premium category and its entry at the top of the Settings " +
-        "screen by setting both preferences invisible whenever the settings screen " +
-        "refreshes. Premium stays unlocked and the payment screen remains reachable " +
-        "from the main menu - only the Settings section is hidden.",
+    description = "Hides the Premium entry at the top of the Settings screen by " +
+        "setting it invisible whenever the settings screen refreshes. The Premium " +
+        "header and the Theme setting under it stay visible, premium stays unlocked, " +
+        "and the payment screen remains reachable from the main menu.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_FILE_MANAGER)
@@ -59,13 +61,7 @@ val hidePremiumSettingsPatch = bytecodePatch(
         fileManagerMethod(SETTINGS_FRAGMENT, "y3", "", "V").addInstructions(
             0,
             """
-            iget-object v0, p0, $SETTINGS_FRAGMENT->v1:$PREFERENCE_SCREEN
-            const-string v1, "settings_payment"
-            invoke-virtual {v0, v1}, $PREFERENCE_GROUP->M0(Ljava/lang/CharSequence;)$PREFERENCE
-            move-result-object v0
-            const/4 v1, 0x0
-            invoke-virtual {v0, v1}, $PREFERENCE->G0(Z)V
-            iget-object v0, p0, $SETTINGS_FRAGMENT->v1:$PREFERENCE_SCREEN
+            iget-object v0, p0, $SETTINGS_FRAGMENT->D1:$PREFERENCE_SCREEN
             const-string v1, "payment_screen"
             invoke-virtual {v0, v1}, $PREFERENCE_GROUP->M0(Ljava/lang/CharSequence;)$PREFERENCE
             move-result-object v0
