@@ -26,7 +26,7 @@ val disableSingularPatch = bytecodePatch(
         SingularInitFingerprint.method.addInstructions(
             0,
             """
-                sget-object v0, Ldc/B;->a:Ldc/B;
+                sget-object v0, Lec/B;->a:Lec/B;
                 return-object v0
             """
         )
