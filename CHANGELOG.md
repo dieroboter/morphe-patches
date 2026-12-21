@@ -1,3 +1,9 @@
+## [1.6.6-dev.3](https://github.com/dieroboter/morphe-patches/compare/v1.6.6-dev.2...v1.6.6-dev.3) (2026-12-21)
+
+### Bug Fixes
+
+* hide only the premium entry, not its section, in File Manager ([8221ca6](https://github.com/dieroboter/morphe-patches/commit/8221ca6a8a15fb5bf2101f3611a91240a3d83b8a))
+
 ## [1.6.6-dev.2](https://github.com/dieroboter/morphe-patches/compare/v1.6.6-dev.1...v1.6.6-dev.2) (2026-12-21)
 
 ### Bug Fixes

@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-21T23:01:02",
-  "description": "## [1.6.6-dev.2](https://github.com/dieroboter/morphe-patches/compare/v1.6.6-dev.1...v1.6.6-dev.2) (2026-12-21)\n\n### Bug Fixes\n\n* strip install referrer and license permissions in GIF Maker ([f6afdc8](https://github.com/dieroboter/morphe-patches/commit/f6afdc84192d3f356d01c9bf0615d73750060ce6))",
-  "download_url": "https://github.com/dieroboter/morphe-patches/releases/download/v1.6.6-dev.2/patches-1.6.6-dev.2.mpp",
+  "created_at": "2026-12-21T23:11:01",
+  "description": "## [1.6.6-dev.3](https://github.com/dieroboter/morphe-patches/compare/v1.6.6-dev.2...v1.6.6-dev.3) (2026-12-21)\n\n### Bug Fixes\n\n* hide only the premium entry, not its section, in File Manager ([8221ca6](https://github.com/dieroboter/morphe-patches/commit/8221ca6a8a15fb5bf2101f3611a91240a3d83b8a))",
+  "download_url": "https://github.com/dieroboter/morphe-patches/releases/download/v1.6.6-dev.3/patches-1.6.6-dev.3.mpp",
   "signature_download_url": "",
-  "version": "1.6.6-dev.2"
+  "version": "1.6.6-dev.3"
 }
