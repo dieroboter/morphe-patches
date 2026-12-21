@@ -1,3 +1,9 @@
+## [1.6.6-dev.4](https://github.com/dieroboter/morphe-patches/compare/v1.6.6-dev.3...v1.6.6-dev.4) (2026-12-21)
+
+### Bug Fixes
+
+* update renamed Unit and Toto result classes in GIF Maker ([6c3b083](https://github.com/dieroboter/morphe-patches/commit/6c3b08338e75f0e8567dcd9a0d20ccd6d75bb116))
+
 ## [1.6.6-dev.3](https://github.com/dieroboter/morphe-patches/compare/v1.6.6-dev.2...v1.6.6-dev.3) (2026-12-21)
 
 ### Bug Fixes
