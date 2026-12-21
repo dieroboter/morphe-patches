@@ -8,7 +8,7 @@ import app.dieroboter.patches.shared.Constants.COMPATIBILITY_VIDEO_TO_GIF
 /**
  * Candidate 2: disable the rate-us prompts — and hide the settings row.
  *
- * Every rate prompt decision passes through Ba/c.l(Ta/k;)Z, which checks the
+ * Every rate prompt decision passes through Ca/c.l(Ua/h;)Z, which checks the
  * PH_ALLOWED_RATE_DIALOG_SOURCES config for the prompt's source. Its only
  * callers are the two rate-prompt drivers. Forcing it to false means no rate
  * dialog is ever considered allowed, regardless of source or counters.

@@ -86,7 +86,7 @@ private val hideSettingsButtonsResourcePatch = resourcePatch {
 }
 
 /**
- * Hide settings buttons (GIF Maker 2.0.8).
+ * Hide settings buttons (GIF Maker 2.0.9).
  *
  * The settings rows are hidden by the resource step above. This
  * bytecode step hides the remaining rate surface: the star button on

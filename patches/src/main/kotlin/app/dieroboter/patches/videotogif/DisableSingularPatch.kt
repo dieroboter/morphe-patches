@@ -8,7 +8,7 @@ import app.dieroboter.patches.shared.Constants.COMPATIBILITY_VIDEO_TO_GIF
  * Disable the Singular analytics SDK.
  *
  * The SDK has exactly one Singular.init call site in the app: the
- * PremiumHelper SingularManager coroutine na/e.invokeSuspend. Returning Unit
+ * PremiumHelper SingularManager coroutine oa/e.invokeSuspend. Returning Unit
  * immediately means Singular is never initialized, so it collects and sends
  * nothing. Split out of the former combined telemetry patch in 1.3.1.
  */
