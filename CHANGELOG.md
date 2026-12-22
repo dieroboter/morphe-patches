@@ -1,3 +1,11 @@
+## [1.6.6-dev.6](https://github.com/dieroboter/morphe-patches/compare/v1.6.6-dev.5...v1.6.6-dev.6) (2026-12-22)
+
+### Bug Fixes
+
+* negative sprite count guard in Flappy Bird ([a196f11](https://github.com/dieroboter/morphe-patches/commit/a196f114b7a67a30e9e1744133f279058bf3b9c8))
+* wide-register scan and return label bypass in GIF Maker ([325ede8](https://github.com/dieroboter/morphe-patches/commit/325ede8d8ab13a7d22a34188333200adcbb16798))
+* wide-register writes in consent register scan in Geometry Dash Meltdown, Geometry Dash SubZero and Geometry Dash World ([312b8dc](https://github.com/dieroboter/morphe-patches/commit/312b8dca23b4474ab96742e1762985b474465de4))
+
 ## [1.6.6-dev.5](https://github.com/dieroboter/morphe-patches/compare/v1.6.6-dev.4...v1.6.6-dev.5) (2026-12-22)
 
 ### Bug Fixes
