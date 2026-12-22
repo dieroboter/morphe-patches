@@ -93,7 +93,7 @@ object TotoScheduleRegisterFingerprint : Fingerprint(
 
 /**
  * The Singular SDK's only init call site in the app: the PremiumHelper
- * SingularManager coroutine na/e.invokeSuspend calls Singular.init(Context, SingularConfig).
+ * SingularManager coroutine oa/e.invokeSuspend calls Singular.init(Context, SingularConfig).
  */
 object SingularInitFingerprint : Fingerprint(
     definingClass = "Loa/e;",
