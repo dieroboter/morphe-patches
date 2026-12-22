@@ -1,6 +1,7 @@
 package app.dieroboter.patches.videotogif
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.Opcode
@@ -51,8 +52,10 @@ val disableRatePromptsPatch = bytecodePatch(
         if (impl.registerCount - paramRegisters < 1) {
             throw PatchException("RateUsPreference.<init> has no scratch local register")
         }
-        // Insert before every return-void (descending, so earlier indices
-        // stay valid); an early return must not skip the hide.
+        // Replace every return-void in place (descending, so earlier
+        // indices stay valid): a branch label targeting the return then
+        // lands on the hide block instead of jumping past it, and an
+        // early return cannot skip the hide.
         val returnIndices = impl.instructions.indices.filter {
             impl.instructions[it].opcode == Opcode.RETURN_VOID
         }
@@ -60,11 +63,12 @@ val disableRatePromptsPatch = bytecodePatch(
             throw PatchException("RateUsPreference.<init> has no return-void")
         }
         for (index in returnIndices.asReversed()) {
+            rateUsConstructor.replaceInstruction(index, "const/4 v0, 0x0")
             rateUsConstructor.addInstructions(
-                index,
+                index + 1,
                 """
-                    const/4 v0, 0x0
                     invoke-virtual {p0, v0}, Landroidx/preference/Preference;->x(Z)V
+                    return-void
                 """
             )
         }
