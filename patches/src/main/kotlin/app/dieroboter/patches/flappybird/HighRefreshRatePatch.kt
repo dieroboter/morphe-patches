@@ -51,6 +51,7 @@ private fun recordMethod(nParams: Int, rotated: Boolean): String = buildString {
     appendLine("if-eqz v1, :end")
     appendLine("sget v0, $C->c:I")
     appendLine("mul-int/lit8 v0, v0, ${hex(N)}")
+    appendLine("if-ltz v0, :end")
     appendLine("array-length v2, v1")
     appendLine("add-int/lit8 v2, v2, -${hex(N)}")
     appendLine("if-gt v0, v2, :end")
