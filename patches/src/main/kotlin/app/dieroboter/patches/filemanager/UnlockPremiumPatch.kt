@@ -19,7 +19,7 @@ private const val STRING = "Ljava/lang/String;"
  * P, R and s (license-kind and license-state checks). Every consumer in
  * the app reaches these through the static facade ax/w7/h: its g/i/k/b
  * delegate to M/P/R/s, while j (the premium verdict used by the main
- * UI) additionally ANDs a gate check (the facade's h()) with J.
+ * UI) additionally ANDs a gate check (the facade's h()) with O.
  *
  * The patch makes the five manager verdicts answer true via [trueMethod],
  * and also forces the facade's j() to true so the premium answer does not

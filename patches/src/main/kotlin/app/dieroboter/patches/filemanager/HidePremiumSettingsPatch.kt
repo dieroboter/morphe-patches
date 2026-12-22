@@ -14,8 +14,9 @@ private const val PREFERENCE = "Landroidx/preference/Preference;"
  *
  * The Settings screen is an AndroidX PreferenceFragmentCompat
  * (ax/c7/u1) inflated from res/xml/settings.xml. Its top section is a
- * PreferenceCategory keyed "settings_payment" holding a single
- * Preference keyed "payment_screen" that opens the payment activity.
+ * PreferenceCategory keyed "settings_payment" holding a Preference
+ * keyed "payment_screen" that opens the payment activity, plus the
+ * Theme (night_mode) preference.
  * The fragment's refresh method y3() runs when the screen is created
  * and again on every resume; it looks both preferences up by key and
  * updates their state and titles from the license verdicts.
@@ -38,7 +39,8 @@ private const val PREFERENCE = "Landroidx/preference/Preference;"
  *
  * Premium itself is unaffected (see the "Unlock premium" patch), and
  * the payment screen remains reachable from the main menu; only the
- * Settings section is hidden.
+ * payment row in Settings is hidden. The patch name predates the
+ * row-only behavior and is kept as the patch's identity in Manager.
  *
  * Register note: the block runs at index 0, where only the parameter
  * register (p0, the fragment) is live. It uses v0/v1 as scratch; the
