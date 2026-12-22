@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-21T23:49:56",
-  "description": "## [1.6.6-dev.4](https://github.com/dieroboter/morphe-patches/compare/v1.6.6-dev.3...v1.6.6-dev.4) (2026-12-21)\n\n### Bug Fixes\n\n* update renamed Unit and Toto result classes in GIF Maker ([6c3b083](https://github.com/dieroboter/morphe-patches/commit/6c3b08338e75f0e8567dcd9a0d20ccd6d75bb116))",
-  "download_url": "https://github.com/dieroboter/morphe-patches/releases/download/v1.6.6-dev.4/patches-1.6.6-dev.4.mpp",
+  "created_at": "2026-12-22T00:09:15",
+  "description": "## [1.6.6-dev.5](https://github.com/dieroboter/morphe-patches/compare/v1.6.6-dev.4...v1.6.6-dev.5) (2026-12-22)\n\n### Bug Fixes\n\n* harden home tools scan and rate prompt hide in GIF Maker ([71b625f](https://github.com/dieroboter/morphe-patches/commit/71b625f1feb4684ec1136a00fee0001b0d3a16e2))\n* NaN, bounds and scratch guards in Flappy Bird ([e2b1a7e](https://github.com/dieroboter/morphe-patches/commit/e2b1a7e56be690cb9f3517fd8b289cb6b40c0079))\n* stop consent register scan at first write in Geometry Dash Meltdown, Geometry Dash SubZero and Geometry Dash World ([296a09f](https://github.com/dieroboter/morphe-patches/commit/296a09f281dd97d729b041b3515ad00289ca811e))",
+  "download_url": "https://github.com/dieroboter/morphe-patches/releases/download/v1.6.6-dev.5/patches-1.6.6-dev.5.mpp",
   "signature_download_url": "",
-  "version": "1.6.6-dev.4"
+  "version": "1.6.6-dev.5"
 }

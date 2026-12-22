@@ -1,3 +1,11 @@
+## [1.6.6-dev.5](https://github.com/dieroboter/morphe-patches/compare/v1.6.6-dev.4...v1.6.6-dev.5) (2026-12-22)
+
+### Bug Fixes
+
+* harden home tools scan and rate prompt hide in GIF Maker ([71b625f](https://github.com/dieroboter/morphe-patches/commit/71b625f1feb4684ec1136a00fee0001b0d3a16e2))
+* NaN, bounds and scratch guards in Flappy Bird ([e2b1a7e](https://github.com/dieroboter/morphe-patches/commit/e2b1a7e56be690cb9f3517fd8b289cb6b40c0079))
+* stop consent register scan at first write in Geometry Dash Meltdown, Geometry Dash SubZero and Geometry Dash World ([296a09f](https://github.com/dieroboter/morphe-patches/commit/296a09f281dd97d729b041b3515ad00289ca811e))
+
 ## [1.6.6-dev.4](https://github.com/dieroboter/morphe-patches/compare/v1.6.6-dev.3...v1.6.6-dev.4) (2026-12-21)
 
 ### Bug Fixes
