@@ -54,8 +54,9 @@ val disableAdConsentPatch = bytecodePatch(
         // register; an intervening non-const write must not be skipped over.
         val constIndex = (setEnabledIndex - 1 downTo 0).firstOrNull { i ->
             val insn = instructions[i]
-            insn.opcode.setsRegister() &&
-                (insn as? OneRegisterInstruction)?.registerA == argRegister
+            val regA = (insn as? OneRegisterInstruction)?.registerA
+            (insn.opcode.setsRegister() && regA == argRegister) ||
+                (insn.opcode.setsWideRegister() && regA != null && regA + 1 == argRegister)
         } ?: throw PatchException("No instruction writing argument register for setEnabled(Z) in setupGAM")
         if (instructions[constIndex].opcode != Opcode.CONST_4) {
             throw PatchException(
