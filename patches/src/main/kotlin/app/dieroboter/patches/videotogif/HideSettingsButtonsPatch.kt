@@ -145,7 +145,10 @@ val hideSettingsButtonsPatch = bytecodePatch(
             val instruction = instructions[index]
             // TwoRegisterInstruction extends OneRegisterInstruction, so
             // this also catches two-register writes to registerC.
-            (instruction as? OneRegisterInstruction)?.registerA ==
+            // setsRegister() excludes read-only opcodes (if-*, sput*, ...)
+            // whose registerA is an operand, not a destination.
+            instruction.opcode.setsRegister() &&
+                (instruction as? OneRegisterInstruction)?.registerA ==
                 arrayInstruction.registerC
         }
         val rateRef = rateLoad?.let {

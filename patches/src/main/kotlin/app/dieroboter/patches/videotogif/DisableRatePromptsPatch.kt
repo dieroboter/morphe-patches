@@ -3,6 +3,7 @@ package app.dieroboter.patches.videotogif
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import com.android.tools.smali.dexlib2.Opcode
 import app.dieroboter.patches.shared.Constants.COMPATIBILITY_VIDEO_TO_GIF
 
 /**
@@ -50,13 +51,22 @@ val disableRatePromptsPatch = bytecodePatch(
         if (impl.registerCount - paramRegisters < 1) {
             throw PatchException("RateUsPreference.<init> has no scratch local register")
         }
-        val tailIndex = impl.instructions.size - 1
-        rateUsConstructor.addInstructions(
-            tailIndex,
-            """
-                const/4 v0, 0x0
-                invoke-virtual {p0, v0}, Landroidx/preference/Preference;->x(Z)V
-            """
-        )
+        // Insert before every return-void (descending, so earlier indices
+        // stay valid); an early return must not skip the hide.
+        val returnIndices = impl.instructions.indices.filter {
+            impl.instructions[it].opcode == Opcode.RETURN_VOID
+        }
+        if (returnIndices.isEmpty()) {
+            throw PatchException("RateUsPreference.<init> has no return-void")
+        }
+        for (index in returnIndices.asReversed()) {
+            rateUsConstructor.addInstructions(
+                index,
+                """
+                    const/4 v0, 0x0
+                    invoke-virtual {p0, v0}, Landroidx/preference/Preference;->x(Z)V
+                """
+            )
+        }
     }
 }
