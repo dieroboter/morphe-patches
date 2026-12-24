@@ -1,3 +1,9 @@
+## [1.7.0-dev.1](https://github.com/dieroboter/morphe-patches/compare/v1.6.6...v1.7.0-dev.1) (2026-12-24)
+
+### New Features
+
+* microG support patch for File Manager ([187b441](https://github.com/dieroboter/morphe-patches/commit/187b441d9f5f8d482fd60291961c905cf810d5c2))
+
 ## [1.6.6](https://github.com/dieroboter/morphe-patches/compare/v1.6.5...v1.6.6) (2026-12-22)
 
 ### Bug Fixes

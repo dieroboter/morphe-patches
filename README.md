@@ -15,9 +15,9 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 ## Patches list
 
 <!-- PATCHES_START -->
-> **[v1.6.6](https://github.com/dieroboter/morphe-patches/releases/tag/v1.6.6)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;49 patches total
+> **[v1.7.0-dev.1](https://github.com/dieroboter/morphe-patches/releases/tag/v1.7.0-dev.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;50 patches total
 <details>
-<summary>File Manager&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
+<summary>File Manager&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
 <br>
 
 **Supported versions:**
@@ -31,6 +31,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 | [Hide premium section in settings](#hide-premium-section-in-settings) | Hides the Premium entry at the top of the Settings screen by setting it invisible whenever the settings screen refreshes. The Premium header and the Theme setting under it stay visible, premium stays unlocked, and the payment screen remains reachable from the main menu. |  |
 | [Remove ad and tracking components](#remove-ad-and-tracking-components) | Removes from the manifest: the AdMob and Firebase auto-init providers and Firebase's measurement and sessions components, so those SDKs do not start at app start; and the ad-tracking permissions (AD_ID, the Ad Services permissions and the install referrer permission). |  |
 | [Unlock premium](#unlock-premium) | Reports a valid Premium Basic license to the app: the license manager's verdict methods are made to answer yes, so premium features unlock and ads stop (the app serves no ads to licensed users). The billing code itself is untouched - nothing is purchased. |  |
+| [microG support](#microg-support) | Routes Google Play services calls to MicroG-RE so Google Drive sign-in works in the re-signed build. Only enable this if MicroG-RE is installed and signed in to your Google account; without it, Google sign-in will not work at all. |  |
 
 </details>
 
