@@ -95,13 +95,30 @@ val microGSupportPatch = bytecodePatch(
     dependsOn(microGManifestPatch)
 
     execute {
+        // Package string, account-picker and auth-service actions, and
+        // the account type MicroG-RE registers its accounts under.
+        // Action strings carry the package as a prefix and MicroG-RE
+        // registers them under its own name, so they move too; the
+        // first on-device test failed at the picker with the stock
+        // CHOOSE_ACCOUNT action unresolved in the MicroG-RE package.
+        val replacements = mapOf(
+            GMS_PACKAGE to MICROG_PACKAGE,
+            "$GMS_PACKAGE.common.account.CHOOSE_ACCOUNT" to
+                "$MICROG_PACKAGE.common.account.CHOOSE_ACCOUNT",
+            "$GMS_PACKAGE.auth.service.START" to
+                "$MICROG_PACKAGE.auth.service.START",
+            "com.google" to "app.revanced"
+        )
         var replaced = 0
         classDefForEach { classDef ->
+            fun stringOf(instruction: com.android.tools.smali.dexlib2.iface.instruction.Instruction) =
+                if (instruction.opcode == Opcode.CONST_STRING) {
+                    (instruction as? ReferenceInstruction)?.reference
+                        ?.let { it as? StringReference }?.string
+                } else null
             val hasGmsString = classDef.methods.any { method ->
                 method.implementation?.instructions?.any { instruction ->
-                    instruction.opcode == Opcode.CONST_STRING &&
-                        (instruction as? ReferenceInstruction)?.reference
-                            ?.let { it as? StringReference }?.string == GMS_PACKAGE
+                    stringOf(instruction) in replacements
                 } == true
             }
             if (!hasGmsString) return@classDefForEach
@@ -109,15 +126,13 @@ val microGSupportPatch = bytecodePatch(
             mutableClassDefBy(classDef).methods.forEach { method ->
                 val instructions = method.implementation?.instructions ?: return@forEach
                 instructions.forEachIndexed { index, instruction ->
-                    if (instruction.opcode == Opcode.CONST_STRING &&
-                        (instruction as? ReferenceInstruction)?.reference
-                            ?.let { it as? StringReference }?.string == GMS_PACKAGE
-                    ) {
+                    val replacement = replacements[stringOf(instruction)]
+                    if (replacement != null) {
                         val register =
                             (instruction as OneRegisterInstruction).registerA
                         method.replaceInstruction(
                             index,
-                            "const-string v$register, \"$MICROG_PACKAGE\""
+                            "const-string v$register, \"$replacement\""
                         )
                         replaced++
                     }
