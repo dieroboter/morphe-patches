@@ -156,5 +156,28 @@ val microGSupportPatch = bytecodePatch(
             parameters = listOf("Landroid/content/Context;", "I"),
             strings = listOf("MetadataValueReader", "This should never happen.")
         ).method.addInstructions(0, "const/4 v0, 0x0\nreturn v0")
+
+        // The app resolves a picked account name by scanning
+        // AccountManager.getAccountsByType (ax/mg/a in 3.8.7). Since
+        // Android 8 the authenticator controls account visibility, and
+        // MicroG-RE grants it only after its first token, so the scan
+        // returns nothing and the app reports "Could not access
+        // account information" before any token is requested
+        // (on-device, Dec 24, 2026). Construct the Account directly
+        // from the name; the scan only ever turned a name into one.
+        Fingerprint(
+            definingClass = "Lax/mg/a;",
+            name = "a",
+            returnType = "Landroid/accounts/Account;",
+            parameters = listOf("Ljava/lang/String;")
+        ).method.addInstructions(
+            0,
+            """
+                new-instance v0, Landroid/accounts/Account;
+                const-string v1, "app.revanced"
+                invoke-direct {v0, p1, v1}, Landroid/accounts/Account;-><init>(Ljava/lang/String;Ljava/lang/String;)V
+                return-object v0
+            """
+        )
     }
 }
