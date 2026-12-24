@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-24T22:27:20",
-  "description": "## [1.7.0-dev.4](https://github.com/dieroboter/morphe-patches/compare/v1.7.0-dev.3...v1.7.0-dev.4) (2026-12-24)\n\n### Bug Fixes\n\n* resolve MicroG-RE account directly in File Manager microG support ([1b72110](https://github.com/dieroboter/morphe-patches/commit/1b721109626bad541ec11965cc6df3090a942453))",
-  "download_url": "https://github.com/dieroboter/morphe-patches/releases/download/v1.7.0-dev.4/patches-1.7.0-dev.4.mpp",
+  "created_at": "2026-12-24T22:49:28",
+  "description": "## [1.7.0-dev.5](https://github.com/dieroboter/morphe-patches/compare/v1.7.0-dev.4...v1.7.0-dev.5) (2026-12-24)\n\n### Bug Fixes\n\n* uppercase spoofed signature in File Manager microG support ([0b65e92](https://github.com/dieroboter/morphe-patches/commit/0b65e9257da7ff08c18a973cd5a7f72fc6a3e54d))",
+  "download_url": "https://github.com/dieroboter/morphe-patches/releases/download/v1.7.0-dev.5/patches-1.7.0-dev.5.mpp",
   "signature_download_url": "",
-  "version": "1.7.0-dev.4"
+  "version": "1.7.0-dev.5"
 }

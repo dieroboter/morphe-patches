@@ -1,3 +1,9 @@
+## [1.7.0-dev.5](https://github.com/dieroboter/morphe-patches/compare/v1.7.0-dev.4...v1.7.0-dev.5) (2026-12-24)
+
+### Bug Fixes
+
+* uppercase spoofed signature in File Manager microG support ([0b65e92](https://github.com/dieroboter/morphe-patches/commit/0b65e9257da7ff08c18a973cd5a7f72fc6a3e54d))
+
 ## [1.7.0-dev.4](https://github.com/dieroboter/morphe-patches/compare/v1.7.0-dev.3...v1.7.0-dev.4) (2026-12-24)
 
 ### Bug Fixes
