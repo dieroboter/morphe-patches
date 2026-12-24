@@ -1,3 +1,9 @@
+## [1.7.0-dev.2](https://github.com/dieroboter/morphe-patches/compare/v1.7.0-dev.1...v1.7.0-dev.2) (2026-12-24)
+
+### Bug Fixes
+
+* bypass Play services availability check in File Manager microG support ([30e8dad](https://github.com/dieroboter/morphe-patches/commit/30e8dada76bef4a42c12a26ca6647c4a5a206caf))
+
 ## [1.7.0-dev.1](https://github.com/dieroboter/morphe-patches/compare/v1.6.6...v1.7.0-dev.1) (2026-12-24)
 
 ### New Features
