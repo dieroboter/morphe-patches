@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-24T22:06:21",
-  "description": "## [1.7.0-dev.2](https://github.com/dieroboter/morphe-patches/compare/v1.7.0-dev.1...v1.7.0-dev.2) (2026-12-24)\n\n### Bug Fixes\n\n* bypass Play services availability check in File Manager microG support ([30e8dad](https://github.com/dieroboter/morphe-patches/commit/30e8dada76bef4a42c12a26ca6647c4a5a206caf))",
-  "download_url": "https://github.com/dieroboter/morphe-patches/releases/download/v1.7.0-dev.2/patches-1.7.0-dev.2.mpp",
+  "created_at": "2026-12-24T22:13:44",
+  "description": "## [1.7.0-dev.3](https://github.com/dieroboter/morphe-patches/compare/v1.7.0-dev.2...v1.7.0-dev.3) (2026-12-24)\n\n### Bug Fixes\n\n* reroute account picker and auth strings in File Manager microG support ([949f6bf](https://github.com/dieroboter/morphe-patches/commit/949f6bfdabeda4dde66a71c1e3b3e634eaf3a5f4))",
+  "download_url": "https://github.com/dieroboter/morphe-patches/releases/download/v1.7.0-dev.3/patches-1.7.0-dev.3.mpp",
   "signature_download_url": "",
-  "version": "1.7.0-dev.2"
+  "version": "1.7.0-dev.3"
 }

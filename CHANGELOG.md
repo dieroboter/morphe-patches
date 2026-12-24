@@ -1,3 +1,9 @@
+## [1.7.0-dev.3](https://github.com/dieroboter/morphe-patches/compare/v1.7.0-dev.2...v1.7.0-dev.3) (2026-12-24)
+
+### Bug Fixes
+
+* reroute account picker and auth strings in File Manager microG support ([949f6bf](https://github.com/dieroboter/morphe-patches/commit/949f6bfdabeda4dde66a71c1e3b3e634eaf3a5f4))
+
 ## [1.7.0-dev.2](https://github.com/dieroboter/morphe-patches/compare/v1.7.0-dev.1...v1.7.0-dev.2) (2026-12-24)
 
 ### Bug Fixes
