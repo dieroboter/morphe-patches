@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-24T22:13:44",
-  "description": "## [1.7.0-dev.3](https://github.com/dieroboter/morphe-patches/compare/v1.7.0-dev.2...v1.7.0-dev.3) (2026-12-24)\n\n### Bug Fixes\n\n* reroute account picker and auth strings in File Manager microG support ([949f6bf](https://github.com/dieroboter/morphe-patches/commit/949f6bfdabeda4dde66a71c1e3b3e634eaf3a5f4))",
-  "download_url": "https://github.com/dieroboter/morphe-patches/releases/download/v1.7.0-dev.3/patches-1.7.0-dev.3.mpp",
+  "created_at": "2026-12-24T22:27:20",
+  "description": "## [1.7.0-dev.4](https://github.com/dieroboter/morphe-patches/compare/v1.7.0-dev.3...v1.7.0-dev.4) (2026-12-24)\n\n### Bug Fixes\n\n* resolve MicroG-RE account directly in File Manager microG support ([1b72110](https://github.com/dieroboter/morphe-patches/commit/1b721109626bad541ec11965cc6df3090a942453))",
+  "download_url": "https://github.com/dieroboter/morphe-patches/releases/download/v1.7.0-dev.4/patches-1.7.0-dev.4.mpp",
   "signature_download_url": "",
-  "version": "1.7.0-dev.3"
+  "version": "1.7.0-dev.4"
 }

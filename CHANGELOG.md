@@ -1,3 +1,9 @@
+## [1.7.0-dev.4](https://github.com/dieroboter/morphe-patches/compare/v1.7.0-dev.3...v1.7.0-dev.4) (2026-12-24)
+
+### Bug Fixes
+
+* resolve MicroG-RE account directly in File Manager microG support ([1b72110](https://github.com/dieroboter/morphe-patches/commit/1b721109626bad541ec11965cc6df3090a942453))
+
 ## [1.7.0-dev.3](https://github.com/dieroboter/morphe-patches/compare/v1.7.0-dev.2...v1.7.0-dev.3) (2026-12-24)
 
 ### Bug Fixes
