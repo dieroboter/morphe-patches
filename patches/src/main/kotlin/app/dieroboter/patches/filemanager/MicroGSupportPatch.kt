@@ -21,8 +21,11 @@ private const val APP_PACKAGE = "com.alphainventor.filemanager"
  * SHA-1 of the developer certificate that signed stock File Manager
  * 3.8.7, the fingerprint registered for its Google OAuth client.
  * Re-extract on every version bump; do not carry it forward unchecked.
+ * Uppercase: MicroG-RE 7.5.0+ compares this value case-sensitively,
+ * and a lowercase value made its consent prompt repeat after Allow
+ * (on-device, Dec 24, 2026).
  */
-private const val ORIGINAL_CERT_SHA1 = "cf2180dfca52c2475d4309a6defc51cc563e3722"
+private const val ORIGINAL_CERT_SHA1 = "CF2180DFCA52C2475D4309A6DEFC51CC563E3722"
 
 /**
  * Internal resource step for "microG support": spoofing meta-data so
