@@ -1,5 +1,7 @@
 package app.dieroboter.patches.filemanager
 
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -127,5 +129,17 @@ val microGSupportPatch = bytecodePatch(
                 "microG support anchor failed: no \"$GMS_PACKAGE\" string loads found."
             )
         }
+
+        // The Play services availability check (GooglePlayServicesUtil,
+        // ax/md/g in 3.8.7) verifies the installed GMS package's version
+        // and signature; against MicroG-RE it reports unsupported and
+        // the app shows "won't run without Google Play services"
+        // (on-device, Dec 24, 2026). Report success instead: MicroG-RE
+        // being present is this patch's stated precondition.
+        Fingerprint(
+            returnType = "I",
+            parameters = listOf("Landroid/content/Context;", "I"),
+            strings = listOf("MetadataValueReader", "This should never happen.")
+        ).method.addInstructions(0, "const/4 v0, 0x0\nreturn v0")
     }
 }
