@@ -122,13 +122,18 @@ val hideSettingsButtonsPatch = bytecodePatch(
         val method = HomeToolsFingerprint.method
         val instructions = method.implementation!!.instructions
 
-        val arrayIndex = instructions.indexOfFirst { instruction ->
+        val arrayIndices = instructions.indices.filter { index ->
+            val instruction = instructions[index]
             instruction.opcode == Opcode.FILLED_NEW_ARRAY &&
                 (instruction as? ReferenceInstruction)?.reference?.toString() == "[LL4/j\$b;"
         }
-        if (arrayIndex < 0) {
-            throw PatchException("Home tools array not found in HomeFactory.a()")
+        if (arrayIndices.size != 1) {
+            throw PatchException(
+                "Expected exactly 1 home tools array in HomeFactory.a(), " +
+                    "found ${arrayIndices.size}"
+            )
         }
+        val arrayIndex = arrayIndices.single()
         val arrayInstruction = instructions[arrayIndex] as Instruction35c
         if (arrayInstruction.registerCount != 3) {
             throw PatchException(
