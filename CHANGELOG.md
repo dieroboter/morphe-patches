@@ -1,3 +1,12 @@
+## [1.8.0-dev.10](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.9...v1.8.0-dev.10) (2026-12-25)
+
+### Bug Fixes
+
+* empty method guard in File Manager hide premium patch ([88dd3e1](https://github.com/dieroboter/morphe-patches/commit/88dd3e101de91b58c66e4fb2aee618fcf4d17450))
+* null and capacity guards in Flappy Bird interpolation and ads patches ([fa31e61](https://github.com/dieroboter/morphe-patches/commit/fa31e61d7bf7a6201cdeb8cbc0379e3c6978b137))
+* per-key premium string counts in MediaInfo ([e09ae3e](https://github.com/dieroboter/morphe-patches/commit/e09ae3e01eaa7ea3cfce8e1ff74b6c3cb0eeeb7a))
+* remove redundant null assertion in GIF Maker ([1d5c37f](https://github.com/dieroboter/morphe-patches/commit/1d5c37f9fa504821c92198a12b75e3b7a599ae99))
+
 ## [1.8.0-dev.9](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.8...v1.8.0-dev.9) (2026-12-25)
 
 ### Bug Fixes
