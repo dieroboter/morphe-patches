@@ -1,3 +1,13 @@
+## [1.8.0-dev.2](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.1...v1.8.0-dev.2) (2026-12-25)
+
+### Bug Fixes
+
+* assert each stripped component in WiFi FTP Server ([71c7456](https://github.com/dieroboter/morphe-patches/commit/71c745650b59dfdada795fc675e54ec8c025f548))
+* harden File Manager microG support and hide premium patches ([15a7b95](https://github.com/dieroboter/morphe-patches/commit/15a7b95e72274b721dc6379e0252213e809e99b3))
+* harden Flappy Bird patches against branch bypass and stale register matches ([bb37a01](https://github.com/dieroboter/morphe-patches/commit/bb37a011d5e3546ad6fe5423fd0a84ce1208031d))
+* strip sdk-23 tracking permissions in GIF Maker and assert removed set ([53ff97b](https://github.com/dieroboter/morphe-patches/commit/53ff97b79d0570b6cae49fd5629374c6dd09c887))
+* strip sdk-23 tracking permissions in Solitaire ([6c16fce](https://github.com/dieroboter/morphe-patches/commit/6c16fce04ed781409d54aa3f050ab1abe8301410))
+
 ## [1.8.0-dev.1](https://github.com/dieroboter/morphe-patches/compare/v1.7.0...v1.8.0-dev.1) (2026-12-25)
 
 ### New Features

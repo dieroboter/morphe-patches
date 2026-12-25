@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-25T21:31:42",
-  "description": "## [1.8.0-dev.1](https://github.com/dieroboter/morphe-patches/compare/v1.7.0...v1.8.0-dev.1) (2026-12-25)\n\n### New Features\n\n* iOS graphics patch for Flappy Bird ([c90b093](https://github.com/dieroboter/morphe-patches/commit/c90b093103feb1bb00b2be2ff5eb0462ece1207c))",
-  "download_url": "https://github.com/dieroboter/morphe-patches/releases/download/v1.8.0-dev.1/patches-1.8.0-dev.1.mpp",
+  "created_at": "2026-12-25T22:23:56",
+  "description": "## [1.8.0-dev.2](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.1...v1.8.0-dev.2) (2026-12-25)\n\n### Bug Fixes\n\n* assert each stripped component in WiFi FTP Server ([71c7456](https://github.com/dieroboter/morphe-patches/commit/71c745650b59dfdada795fc675e54ec8c025f548))\n* harden File Manager microG support and hide premium patches ([15a7b95](https://github.com/dieroboter/morphe-patches/commit/15a7b95e72274b721dc6379e0252213e809e99b3))\n* harden Flappy Bird patches against branch bypass and stale register matches ([bb37a01](https://github.com/dieroboter/morphe-patches/commit/bb37a011d5e3546ad6fe5423fd0a84ce1208031d))\n* strip sdk-23 tracking permissions in GIF Maker and assert removed set ([53ff97b](https://github.com/dieroboter/morphe-patches/commit/53ff97b79d0570b6cae49fd5629374c6dd09c887))\n* strip sdk-23 tracking permissions in Solitaire ([6c16fce](https://github.com/dieroboter/morphe-patches/commit/6c16fce04ed781409d54aa3f050ab1abe8301410))",
+  "download_url": "https://github.com/dieroboter/morphe-patches/releases/download/v1.8.0-dev.2/patches-1.8.0-dev.2.mpp",
   "signature_download_url": "",
-  "version": "1.8.0-dev.1"
+  "version": "1.8.0-dev.2"
 }
