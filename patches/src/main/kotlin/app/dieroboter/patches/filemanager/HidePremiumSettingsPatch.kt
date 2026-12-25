@@ -107,7 +107,7 @@ val hidePremiumSettingsPatch = bytecodePatch(
             """
             iget-object v0, p0, $SETTINGS_FRAGMENT->D1:$PREFERENCE_SCREEN
             if-eqz v0, :hide_premium_done
-            const-string v1, "payment_screen"
+            const-string/jumbo v1, "payment_screen"
             invoke-virtual {v0, v1}, $PREFERENCE_GROUP->M0(Ljava/lang/CharSequence;)$PREFERENCE
             move-result-object v0
             if-eqz v0, :hide_premium_done

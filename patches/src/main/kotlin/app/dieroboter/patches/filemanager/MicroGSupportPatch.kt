@@ -48,35 +48,49 @@ private val microGManifestPatch = resourcePatch {
             // already declares the entry; appending a second meta-data
             // with the same name would leave which value wins undefined.
             fun addMetaData(name: String, value: String) {
+                // Update every existing entry: if duplicates are already
+                // present, leaving one stale would keep the winner
+                // undefined.
                 val existing = (0 until application.childNodes.length)
                     .map { application.childNodes.item(it) }
                     .filterIsInstance<Element>()
-                    .firstOrNull {
+                    .filter {
                         it.tagName == "meta-data" &&
                             it.getAttribute("android:name") == name
                     }
-                val metaData = existing ?: document.createElement("meta-data")
-                    .also { application.appendChild(it) }
-                metaData.setAttribute("android:name", name)
-                metaData.setAttribute("android:value", value)
+                val targets = existing.ifEmpty {
+                    listOf(document.createElement("meta-data")
+                        .also { application.appendChild(it) })
+                }
+                for (metaData in targets) {
+                    metaData.setAttribute("android:name", name)
+                    metaData.setAttribute("android:value", value)
+                }
             }
             addMetaData("$MICROG_PACKAGE.SPOOFED_PACKAGE_NAME", APP_PACKAGE)
             addMetaData("$MICROG_PACKAGE.SPOOFED_PACKAGE_SIGNATURE", ORIGINAL_CERT_SHA1)
 
             val manifest = document.documentElement
-            val queries = (0 until manifest.childNodes.length)
+            // A manifest may carry several <queries> blocks; the package
+            // entry in any of them counts, so scan them all before
+            // appending a duplicate.
+            val queriesBlocks = (0 until manifest.childNodes.length)
                 .map { manifest.childNodes.item(it) }
                 .filterIsInstance<Element>()
-                .firstOrNull { it.tagName == "queries" }
-                ?: document.createElement("queries").also { manifest.appendChild(it) }
-            val alreadyQueried = (0 until queries.childNodes.length)
-                .map { queries.childNodes.item(it) }
-                .filterIsInstance<Element>()
-                .any {
-                    it.tagName == "package" &&
-                        it.getAttribute("android:name") == MICROG_PACKAGE
-                }
+                .filter { it.tagName == "queries" }
+            val alreadyQueried = queriesBlocks.any { queries ->
+                (0 until queries.childNodes.length)
+                    .map { queries.childNodes.item(it) }
+                    .filterIsInstance<Element>()
+                    .any {
+                        it.tagName == "package" &&
+                            it.getAttribute("android:name") == MICROG_PACKAGE
+                    }
+            }
             if (!alreadyQueried) {
+                val queries = queriesBlocks.firstOrNull()
+                    ?: document.createElement("queries")
+                        .also { manifest.appendChild(it) }
                 val microGQuery = document.createElement("package")
                 microGQuery.setAttribute("android:name", MICROG_PACKAGE)
                 queries.appendChild(microGQuery)
