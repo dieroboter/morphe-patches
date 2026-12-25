@@ -53,10 +53,11 @@ val disableRatePromptsPatch = bytecodePatch(
             throw PatchException("RateUsPreference.<init> has no scratch local register")
         }
         // The inserted invoke-virtual {p0, v0} encodes registers in
-        // 4 bits (v0..v15), so p0 must stay within that range.
-        if (impl.registerCount > 16) {
+        // 4 bits (v0..v15). p0 is not the last parameter, so check its
+        // actual index (registerCount minus the parameter registers).
+        if (impl.registerCount - paramRegisters > 15) {
             throw PatchException(
-                "RateUsPreference.<init> registerCount ${impl.registerCount} " +
+                "RateUsPreference.<init> p0 at v${impl.registerCount - paramRegisters} " +
                     "exceeds 4-bit register encoding"
             )
         }
