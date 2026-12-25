@@ -136,6 +136,13 @@ val controllerKeyboardPatch = bytecodePatch(
                 if (implementation!!.registerCount - paramRegisters < 1) {
                     throw PatchException("GameActivity.onKeyDown has no scratch local register")
                 }
+                // The inserted invokes encode p0/p1/p2 in 4 bits (v0..v15).
+                if (implementation!!.registerCount > 16) {
+                    throw PatchException(
+                        "GameActivity.onKeyDown registerCount " +
+                            "${implementation!!.registerCount} exceeds 4-bit register encoding"
+                    )
+                }
                 val first = getInstruction(0)
                 addInstructionsWithLabels(
                     0,

@@ -137,10 +137,17 @@ val modernizeResourcesPatch = resourcePatch(
                 .map { styles.item(it) as Element }
                 .firstOrNull { it.getAttribute("name") == "AppTheme" }
                 ?: throw PatchException("AppTheme style not found")
-            val item = document.createElement("item")
-            item.setAttribute("name", "android:windowFullscreen")
+            // Update in place if a future build already sets it; appending a
+            // duplicate item would leave the effective value ambiguous.
+            val items = appTheme.getElementsByTagName("item")
+            val item = (0 until items.length)
+                .map { items.item(it) as Element }
+                .firstOrNull { it.getAttribute("name") == "android:windowFullscreen" }
+                ?: document.createElement("item").also {
+                    it.setAttribute("name", "android:windowFullscreen")
+                    appTheme.appendChild(it)
+                }
             item.textContent = "true"
-            appTheme.appendChild(item)
         }
 
         // Colors: drop the Google sign-in palette, add the adaptive icon background.

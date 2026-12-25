@@ -10,6 +10,9 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import app.dieroboter.patches.shared.Constants.COMPATIBILITY_FLAPPY_BIRD
 
 /**
@@ -65,6 +68,40 @@ val removeAdsAndServicesPatch = bytecodePatch(
             if (receiver == 4 || implementation!!.registerCount - paramRegisters <= 4) {
                 throw PatchException("Unexpected register layout in GameActivity.b()")
             }
+            // The const/4 below clobbers v4. That is safe only if v4 is dead
+            // there: scan forward and require the first later mention of v4
+            // to be a write (stock rewrites it with the layout height, then
+            // the AdView). A read first means the value is still live.
+            val instrs = implementation!!.instructions
+            for (i in refresh + 1 until instrs.size) {
+                val insn = instrs[i]
+                // Most-specific first: Three extends Two extends One.
+                val regs = when (insn) {
+                    is ThreeRegisterInstruction ->
+                        listOf(insn.registerA, insn.registerB, insn.registerC)
+                    is TwoRegisterInstruction -> listOf(insn.registerA, insn.registerB)
+                    is OneRegisterInstruction -> listOf(insn.registerA)
+                    is FiveRegisterInstruction -> listOf(
+                        insn.registerC, insn.registerD, insn.registerE,
+                        insn.registerF, insn.registerG,
+                    ).take(insn.registerCount)
+                    is RegisterRangeInstruction ->
+                        (insn.startRegister until insn.startRegister + insn.registerCount).toList()
+                    else -> emptyList()
+                }
+                val wideHigh = insn.opcode.setsWideRegister() &&
+                    (insn as? OneRegisterInstruction)?.registerA == 3
+                if (4 !in regs && !wideHigh) continue
+                val writesFirst = insn.opcode.setsRegister() &&
+                    (insn as? OneRegisterInstruction)?.registerA == 4
+                if (!writesFirst) {
+                    throw PatchException(
+                        "v4 is read after refreshDrawableState in GameActivity.b(); " +
+                            "the visibility scratch would clobber a live value"
+                    )
+                }
+                break
+            }
             addInstructions(
                 refresh + 1,
                 """
@@ -88,6 +125,7 @@ val removeAdsAndServicesPatch = bytecodePatch(
             if (constInsn !is NarrowLiteralInstruction || constInsn.narrowLiteral != 0 ||
                 constInsn.opcode != Opcode.CONST_4 ||
                 callInsn !is FiveRegisterInstruction ||
+                callInsn.opcode != Opcode.INVOKE_VIRTUAL ||
                 (constInsn as OneRegisterInstruction).registerA > 15 ||
                 (constInsn as OneRegisterInstruction).registerA != callInsn.registerD
             ) {

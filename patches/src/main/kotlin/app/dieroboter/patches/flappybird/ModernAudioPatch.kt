@@ -229,13 +229,20 @@ val modernAudioPatch = bytecodePatch(
             val right = range.startRegister + 3
             // Range form: left/right derive from a range instruction and can
             // legally exceed v15, which plain invoke-static cannot encode.
+            // Replace-in-place: the first scaling call takes the play slot so
+            // any branch label targeting play lands on the scaling, not past
+            // it; the reconstructed original call follows.
+            val originalPlay = "invoke-virtual/range " +
+                "{v${range.startRegister} .. v${range.startRegister + range.registerCount - 1}}, " +
+                "Landroid/media/SoundPool;->play(IFFIIF)I"
+            replaceInstruction(play, "invoke-static/range {v$left .. v$left}, $M->fbxScale(F)F")
             addInstructions(
-                play,
+                play + 1,
                 """
-                    invoke-static/range {v$left .. v$left}, $M->fbxScale(F)F
                     move-result v$left
                     invoke-static/range {v$right .. v$right}, $M->fbxScale(F)F
                     move-result v$right
+                    $originalPlay
                 """,
             )
         }

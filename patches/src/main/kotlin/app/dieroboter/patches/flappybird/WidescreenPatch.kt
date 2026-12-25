@@ -86,6 +86,14 @@ private fun MutableMethod.replaceConst16WithField(literal: Int, fieldRef: String
  * inserted instruction shifts later indices.
  */
 private fun MutableMethod.replaceRsubWithField(literal: Int, fieldRef: String, scratch: Int, count: Int = 1) {
+    // Exact count, like the sibling helpers: an extra match left behind
+    // would silently keep the stock literal in one spot.
+    val found = literalIndices(literal, Opcode.RSUB_INT).size
+    if (found != count) {
+        throw PatchException(
+            "Expected $count rsub-int $literal in $definingClass->$name, found $found"
+        )
+    }
     repeat(count) {
         val index = literalIndices(literal, Opcode.RSUB_INT).firstOrNull()
             ?: throw PatchException("rsub-int $literal not found in $definingClass->$name")

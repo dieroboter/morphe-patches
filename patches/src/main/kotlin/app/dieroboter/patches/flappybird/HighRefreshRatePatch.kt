@@ -153,6 +153,7 @@ private val PREDICT = buildString {
     }
     appendLine("goto :emit")
     appendLine(":untagged")
+    appendLine("if-eqz v3, :emit")
     appendLine("if-ge v0, v8, :emit")
     for (k in listOf(10, 4, 5)) { // same kind of sprite with the same image as last step?
         appendLine("add-int/lit8 v9, v4, ${hex(k)}\naget v6, v2, v9\naget v7, v3, v9\ncmpl-float v6, v6, v7\nif-nez v6, :emit")
@@ -418,7 +419,8 @@ private val BIRD_TAG = """
     return-void
 """
 
-// Ask the display for 120 Hz. preferredRefreshRate is API 21 and the
+// Ask the display for 120 Hz. preferredRefreshRate was added in API 21
+// (deprecated in API 23 in favor of preferredDisplayModeId) and the
 // patched manifest declares minSdk 14, so the field write is guarded;
 // below API 21 the display simply keeps its default rate. A fresh helper
 // method, so the forward branch label assembles as written.
@@ -447,6 +449,13 @@ private fun hex(v: Int) = "0x" + v.toString(16)
  * five-register and range forms occur at the tagged draws.
  */
 private fun MutableMethod.tagDrawCall(index: Int, tagCall: String) {
+    // The tag call encodes p0 in 4 bits (v0..v15).
+    if (implementation!!.registerCount > 16) {
+        throw PatchException(
+            "Tagged draw host $definingClass->$name registerCount " +
+                "${implementation!!.registerCount} exceeds 4-bit register encoding"
+        )
+    }
     val draw = getInstruction(index)
     // The reconstruction below hardcodes invoke-virtual; refuse any other
     // invoke kind so the re-emitted call cannot diverge from the original.
@@ -619,8 +628,12 @@ val highRefreshRatePatch = bytecodePatch(
                 val reg = getInstruction<FiveRegisterInstruction>(callIndex).registerD
                 for (j in callIndex - 1 downTo maxOf(0, callIndex - 12)) {
                     val insn = getInstruction(j)
-                    if (insn.opcode == Opcode.IGET_OBJECT && (insn as TwoRegisterInstruction).registerA == reg) {
-                        return insn.refString()
+                    // Stop at the first write to reg: anything older is stale.
+                    val regA = (insn as? OneRegisterInstruction)?.registerA
+                    if ((insn.opcode.setsRegister() && regA == reg) ||
+                        (insn.opcode.setsWideRegister() && regA != null && regA + 1 == reg)
+                    ) {
+                        return if (insn.opcode == Opcode.IGET_OBJECT) insn.refString() else null
                     }
                 }
                 return null
@@ -665,6 +678,13 @@ val highRefreshRatePatch = bytecodePatch(
                 it.opcode == Opcode.INVOKE_SUPER && it.refString()?.endsWith("->onCreate(Landroid/os/Bundle;)V") == true
             }
             // No scratch registers needed: both calls take only p0 / nothing.
+            // The p0 invoke encodes in 4 bits (v0..v15).
+            if (implementation!!.registerCount > 16) {
+                throw PatchException(
+                    "GameActivity.onCreate registerCount " +
+                        "${implementation!!.registerCount} exceeds 4-bit register encoding"
+                )
+            }
             addInstructions(
                 superCall + 1,
                 """
