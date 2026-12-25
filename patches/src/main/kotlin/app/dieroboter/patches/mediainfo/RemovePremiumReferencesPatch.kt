@@ -64,15 +64,20 @@ private val PREMIUM_STRING_FILES = listOf(
     "res/values-zh-rTW/strings.xml"
 )
 
-/** Blanks every premium string defined in [document]; returns how many were blanked. */
-private fun blankPremiumStrings(document: Document): Int {
+/**
+ * Blanks every premium string defined in [document]; returns the blanked
+ * count per string name, so a duplicate of one key cannot mask a missing
+ * other key in the caller's anchor check.
+ */
+private fun blankPremiumStrings(document: Document): Map<String, Int> {
     val nodes = document.getElementsByTagName("string")
-    var blanked = 0
+    val blanked = PREMIUM_STRINGS.associateWith { 0 }.toMutableMap()
     for (i in 0 until nodes.length) {
         val element = nodes.item(i) as Element
-        if (element.getAttribute("name") in PREMIUM_STRINGS) {
+        val name = element.getAttribute("name")
+        if (name in PREMIUM_STRINGS) {
             element.textContent = ""
-            blanked++
+            blanked[name] = blanked.getValue(name) + 1
         }
     }
     return blanked
@@ -131,10 +136,10 @@ val removePremiumReferencesPatch = resourcePatch(
         val defaultFile = PREMIUM_STRING_FILES.first()
         document(defaultFile).use { document ->
             val blanked = blankPremiumStrings(document)
-            if (blanked != PREMIUM_STRINGS.size) {
+            if (!PREMIUM_STRINGS.all { blanked[it] == 1 }) {
                 throw PatchException(
-                    "MediaInfo anchor failed: blanked $blanked of ${PREMIUM_STRINGS.size} " +
-                        "premium strings in $defaultFile."
+                    "MediaInfo anchor failed: expected each premium string " +
+                        "blanked exactly once in $defaultFile, found $blanked."
                 )
             }
         }
