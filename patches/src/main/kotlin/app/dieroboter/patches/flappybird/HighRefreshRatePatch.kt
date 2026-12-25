@@ -15,6 +15,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
+import com.android.tools.smali.dexlib2.builder.BuilderSwitchPayload
+import com.android.tools.smali.dexlib2.builder.BuilderTryBlock
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.immutable.value.ImmutableIntEncodedValue
 
@@ -52,12 +55,16 @@ private const val C = SPRITE_SCENE
 private fun recordMethod(nParams: Int, rotated: Boolean): String = buildString {
     appendLine("sget-object v1, $C->fbxCur:[F")
     appendLine("if-eqz v1, :end")
+    // Bounds-check the slot index before multiplying: c * 15 could
+    // overflow into a small non-negative offset and pass a check done
+    // after the multiply. c < length / 15 is exactly the old accepted
+    // set (offset c * 15 <= length - 15).
     appendLine("sget v0, $C->c:I")
-    appendLine("mul-int/lit8 v0, v0, ${hex(N)}")
     appendLine("if-ltz v0, :end")
     appendLine("array-length v2, v1")
-    appendLine("add-int/lit8 v2, v2, -${hex(N)}")
-    appendLine("if-gt v0, v2, :end")
+    appendLine("div-int/lit8 v2, v2, ${hex(N)}")
+    appendLine("if-ge v0, v2, :end")
+    appendLine("mul-int/lit8 v0, v0, ${hex(N)}")
     for (k in 0 until N) {
         when {
             k < 4 -> appendLine("int-to-float v2, p$k\naput v2, v1, v0")
@@ -141,6 +148,14 @@ private val PREDICT = buildString {
     appendLine("sget-object v3, $C->fbxPrev:[F")
     appendLine("sget v1, $C->fbxCurN:I")
     appendLine("sget v8, $C->fbxPrevN:I")
+    // The emitters index the pool by slot; never trust a count past it,
+    // even though END already clamps (defense if state is ever stale).
+    appendLine("sget-object v6, $C->a:[Lorg/andengine/c/d/a;")
+    appendLine("if-eqz v6, :pool_ok")
+    appendLine("array-length v6, v6")
+    appendLine("if-le v1, v6, :pool_ok")
+    appendLine("move v1, v6")
+    appendLine(":pool_ok")
     appendLine("const/4 v0, 0x0")
     appendLine("sput v0, $C->c:I")
     appendLine(":loop")
@@ -261,6 +276,9 @@ private val END = """
     if-le v0, v1, :store
     move v0, v1
     :store
+    if-gez v0, :nonneg
+    const/4 v0, 0x0
+    :nonneg
     sput v0, $C->fbxCurN:I
     return-void
 """
@@ -652,6 +670,27 @@ val highRefreshRatePatch = bytecodePatch(
         game.addSmaliMethod("fbxTagPipe", listOf(SCENE_CLASS), "V", 2, scrollTag(pipes = true))
         game.addSmaliMethod("fbxTagGround", listOf(SCENE_CLASS), "V", 2, scrollTag(pipes = false))
         game.requireMethod("b", "F").apply {
+            // Branch and handler targets, for the atlasField merge check:
+            // switch edges are keyed by the switch instruction, not its
+            // payload, and fill-array-data is not a branch.
+            val mergeTargets = mutableListOf<Int>()
+            implementation!!.instructions.forEach { insn ->
+                if (insn is BuilderOffsetInstruction) {
+                    when (val targetInsn = insn.target.location.instruction) {
+                        is BuilderSwitchPayload -> targetInsn.switchElements.forEach {
+                            mergeTargets += it.target.location.index
+                        }
+                        else -> if (insn.opcode != Opcode.FILL_ARRAY_DATA) {
+                            mergeTargets += insn.target.location.index
+                        }
+                    }
+                }
+            }
+            implementation!!.tryBlocks.forEach { tryBlock ->
+                (tryBlock as? BuilderTryBlock)?.exceptionHandlers?.forEach { handler ->
+                    mergeTargets += handler.handler.location.index
+                }
+            }
             val draw = "$SCENE_CLASS->a(Lcom/dotgears/i;IIF)V"
             // a draw's atlas entry comes from the nearest earlier iget-object into its first argument register
             fun atlasField(callIndex: Int): String? {
@@ -663,7 +702,12 @@ val highRefreshRatePatch = bytecodePatch(
                     if ((insn.opcode.setsRegister() && regA == reg) ||
                         (insn.opcode.setsWideRegister() && regA != null && regA + 1 == reg)
                     ) {
-                        return if (insn.opcode == Opcode.IGET_OBJECT) insn.refString() else null
+                        if (insn.opcode != Opcode.IGET_OBJECT) return null
+                        // A branch or handler merging between the load and
+                        // the draw could reach it with a different value
+                        // in reg; treat the load as unknown (untagged).
+                        if (mergeTargets.any { it in j + 1..callIndex }) return null
+                        return insn.refString()
                     }
                 }
                 return null
