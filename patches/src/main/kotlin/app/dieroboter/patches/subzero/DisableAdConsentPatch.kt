@@ -5,6 +5,9 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
+import com.android.tools.smali.dexlib2.builder.BuilderSwitchPayload
+import com.android.tools.smali.dexlib2.builder.BuilderTryBlock
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -82,10 +85,30 @@ val disableAdConsentPatch = bytecodePatch(
                 "setEnabled(Z) argument register aliases its receiver in setupGAM"
             )
         }
+        // Branch, switch, and exception-handler targets, as
+        // (source index, target index) pairs; handlers have no source
+        // instruction, marked -1. The linear scans below are only sound
+        // if no control flow jumps into or past the spans they check.
+        val branchTargets = mutableListOf<Pair<Int, Int>>()
+        instructions.forEachIndexed { i, insn ->
+            when (insn) {
+                is BuilderOffsetInstruction ->
+                    branchTargets += i to insn.target.location.index
+                is BuilderSwitchPayload -> insn.switchElements.forEach {
+                    branchTargets += i to it.target.location.index
+                }
+            }
+        }
+        method.implementation!!.tryBlocks.forEach { tryBlock ->
+            (tryBlock as? BuilderTryBlock)?.exceptionHandlers?.forEach {
+                branchTargets += -1 to it.handler.location.index
+            }
+        }
         // The inserted const/4 overwrites the argument register, so the
         // first later mention of it must be a clean overwrite, not a read
         // of the clobbered value. In 2.2.148 it is reloaded with the
         // privacy-policy URL const-string before any later read.
+        var killIndex: Int? = null
         for (i in setEnabledIndex + 1 until instructions.size) {
             val insn = instructions[i]
             val wide = insn.opcode.setsWideRegister() ||
@@ -135,7 +158,22 @@ val disableAdConsentPatch = bytecodePatch(
                         "in setupGAM; overwriting it would clobber a live value"
                 )
             }
+            killIndex = i
             break
+        }
+        // A branch into the span, or past the killing write, could reach
+        // a later read with the clobbered value still live.
+        val kill = killIndex
+        if (kill != null && branchTargets.any { (from, target) ->
+                target in setEnabledIndex + 1..kill ||
+                    (from in setEnabledIndex..kill && target > kill)
+            }
+        ) {
+            throw PatchException(
+                "Control flow jumps into or past the argument register " +
+                    "overwrite after setEnabled(Z) in setupGAM; the linear " +
+                    "liveness scan cannot be trusted"
+            )
         }
         // Stop at the first instruction that actually writes the argument
         // register; an intervening non-const write must not be skipped over.
@@ -145,6 +183,19 @@ val disableAdConsentPatch = bytecodePatch(
             (insn.opcode.setsRegister() && regA == argRegister) ||
                 (insn.opcode.setsWideRegister() && regA != null && regA + 1 == argRegister)
         } ?: throw PatchException("No instruction writing argument register for setEnabled(Z) in setupGAM")
+        // A branch target between the literal load and the call is a
+        // merge point: control could reach the call without executing
+        // the load the anchor check verified. In 2.2.148 the const and
+        // call are adjacent (indices 9 and 10) with no such target.
+        if (branchTargets.any { (_, target) ->
+                target in constIndex + 1..setEnabledIndex
+            }
+        ) {
+            throw PatchException(
+                "Control flow merges between the setEnabled(Z) literal " +
+                    "load and the call in setupGAM"
+            )
+        }
         if (instructions[constIndex].opcode != Opcode.CONST_4) {
             throw PatchException(
                 "Expected const/4 feeding setEnabled(Z), found ${instructions[constIndex].opcode}"
