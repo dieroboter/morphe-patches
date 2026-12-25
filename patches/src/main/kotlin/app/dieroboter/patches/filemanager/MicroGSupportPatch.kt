@@ -250,6 +250,15 @@ val microGSupportPatch = bytecodePatch(
             )
         // p0 (this) and p1 (name) are the last two registers; the
         // inserted block needs v0/v1 as true locals, not aliases.
+        // The inserted invokes encode registers in 4 bits (v0..v15), so
+        // p1 must stay within that range; a larger method would need
+        // range forms instead.
+        if (accountImpl.registerCount > 16) {
+            throw PatchException(
+                "microG support anchor failed: ax/mg/a->a registerCount " +
+                    "${accountImpl.registerCount} exceeds 4-bit register encoding."
+            )
+        }
         if (accountImpl.registerCount - 2 < 2) {
             throw PatchException(
                 "microG support anchor failed: ax/mg/a->a lacks 2 scratch registers."
