@@ -448,6 +448,13 @@ private fun hex(v: Int) = "0x" + v.toString(16)
  */
 private fun MutableMethod.tagDrawCall(index: Int, tagCall: String) {
     val draw = getInstruction(index)
+    // The reconstruction below hardcodes invoke-virtual; refuse any other
+    // invoke kind so the re-emitted call cannot diverge from the original.
+    if (draw.opcode != Opcode.INVOKE_VIRTUAL &&
+        draw.opcode != Opcode.INVOKE_VIRTUAL_RANGE
+    ) {
+        throw PatchException("Tagged draw at $index is not invoke-virtual: ${draw.opcode}")
+    }
     val original = when (draw) {
         is FiveRegisterInstruction -> {
             val registers = listOf(draw.registerC, draw.registerD, draw.registerE, draw.registerF, draw.registerG)
