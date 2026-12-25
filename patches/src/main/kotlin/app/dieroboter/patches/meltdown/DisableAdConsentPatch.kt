@@ -9,6 +9,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import app.dieroboter.patches.shared.Constants.COMPATIBILITY_GEOMETRY_DASH_MELTDOWN
 
 /**
@@ -46,10 +49,17 @@ val disableAdConsentPatch = bytecodePatch(
     execute {
         val method = SetupGamFingerprint.method
         val instructions = method.implementation!!.instructions
-        val setEnabledIndex = instructions.indices.firstOrNull { i ->
+        val setEnabledMatches = instructions.indices.filter { i ->
             (instructions[i] as? ReferenceInstruction)?.reference?.toString() ==
                 "Lcom/applovin/sdk/AppLovinTermsAndPrivacyPolicyFlowSettings;->setEnabled(Z)V"
-        } ?: throw PatchException("setEnabled(Z) call not found in setupGAM")
+        }
+        if (setEnabledMatches.size != 1) {
+            throw PatchException(
+                "Expected exactly one setEnabled(Z) call in setupGAM, " +
+                    "found ${setEnabledMatches.size}"
+            )
+        }
+        val setEnabledIndex = setEnabledMatches.single()
         val callInsn = instructions[setEnabledIndex] as? FiveRegisterInstruction
             ?: throw PatchException("setEnabled(Z) call is not a five-register invoke in setupGAM")
         if (callInsn.opcode != Opcode.INVOKE_VIRTUAL &&
@@ -71,6 +81,61 @@ val disableAdConsentPatch = bytecodePatch(
             throw PatchException(
                 "setEnabled(Z) argument register aliases its receiver in setupGAM"
             )
+        }
+        // The inserted const/4 overwrites the argument register, so the
+        // first later mention of it must be a clean overwrite, not a read
+        // of the clobbered value. In 2.2.148 it is reloaded with the
+        // privacy-policy URL const-string before any later read.
+        for (i in setEnabledIndex + 1 until instructions.size) {
+            val insn = instructions[i]
+            val wide = insn.opcode.setsWideRegister() ||
+                insn.opcode.name.contains("WIDE") ||
+                insn.opcode.name.contains("LONG") ||
+                insn.opcode.name.contains("DOUBLE")
+            fun withWideHigh(list: List<Int>) =
+                if (wide) list + list.map { it + 1 } else list
+            val regs = when (insn) {
+                is ThreeRegisterInstruction -> withWideHigh(
+                    listOf(insn.registerA, insn.registerB, insn.registerC)
+                )
+                is TwoRegisterInstruction -> withWideHigh(
+                    listOf(insn.registerA, insn.registerB)
+                )
+                is OneRegisterInstruction -> withWideHigh(listOf(insn.registerA))
+                is FiveRegisterInstruction -> listOf(
+                    insn.registerC, insn.registerD, insn.registerE,
+                    insn.registerF, insn.registerG
+                ).take(insn.registerCount)
+                is RegisterRangeInstruction ->
+                    (insn.startRegister until insn.startRegister + insn.registerCount).toList()
+                else -> emptyList()
+            }
+            if (argRegister !in regs) continue
+            val sources = when (insn) {
+                is ThreeRegisterInstruction -> withWideHigh(
+                    listOf(insn.registerB, insn.registerC)
+                )
+                is TwoRegisterInstruction -> withWideHigh(
+                    if (insn.opcode.name.endsWith("_2ADDR")) {
+                        listOf(insn.registerA, insn.registerB)
+                    } else {
+                        listOf(insn.registerB)
+                    }
+                )
+                else -> emptyList()
+            }
+            val regA = (insn as? OneRegisterInstruction)?.registerA
+            val writesFirst = ((insn.opcode.setsRegister() && regA == argRegister) ||
+                (insn.opcode.setsWideRegister() &&
+                    (regA == argRegister || regA == argRegister - 1))) &&
+                argRegister !in sources
+            if (!writesFirst) {
+                throw PatchException(
+                    "setEnabled(Z) argument register is read after the call " +
+                        "in setupGAM; overwriting it would clobber a live value"
+                )
+            }
+            break
         }
         // Stop at the first instruction that actually writes the argument
         // register; an intervening non-const write must not be skipped over.
