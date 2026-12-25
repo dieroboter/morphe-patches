@@ -1,5 +1,6 @@
 package app.dieroboter.patches.subzero
 
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
 import app.dieroboter.patches.shared.Constants.COMPATIBILITY_GEOMETRY_DASH_SUBZERO
 import org.w3c.dom.Element
@@ -43,6 +44,17 @@ val stripAdPermissionsPatch = resourcePatch(
                 if (element.getAttribute("android:name") in AD_PERMISSIONS) {
                     deadPermissions += element
                 }
+            }
+            // Every named permission is present in 2.2.148; a missing one
+            // means the manifest shape changed and the strip is incomplete.
+            val removedNames = deadPermissions
+                .map { (it as Element).getAttribute("android:name") }
+                .toSet()
+            if (removedNames != AD_PERMISSIONS) {
+                throw PatchException(
+                    "Strip ad tracking permissions anchor failed: expected " +
+                        "$AD_PERMISSIONS, found $removedNames."
+                )
             }
             deadPermissions.forEach { it.parentNode?.removeChild(it) }
         }
