@@ -1,3 +1,9 @@
+## [1.8.0-dev.9](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.8...v1.8.0-dev.9) (2026-12-25)
+
+### Bug Fixes
+
+* close backward-edge gap in GIF Maker merge guard ([e63c4c8](https://github.com/dieroboter/morphe-patches/commit/e63c4c86858c61686f015fa1e6df791fbc9d8600))
+
 ## [1.8.0-dev.8](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.7...v1.8.0-dev.8) (2026-12-25)
 
 ### Bug Fixes
