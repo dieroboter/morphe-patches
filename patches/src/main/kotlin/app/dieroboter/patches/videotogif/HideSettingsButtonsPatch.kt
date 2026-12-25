@@ -6,6 +6,9 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.dieroboter.patches.shared.Constants.COMPATIBILITY_VIDEO_TO_GIF
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
+import com.android.tools.smali.dexlib2.builder.BuilderSwitchPayload
+import com.android.tools.smali.dexlib2.builder.BuilderTryBlock
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -166,6 +169,46 @@ val hideSettingsButtonsPatch = bytecodePatch(
         }
         if (rateRef != "LL4/j\$b;->HOME_TOOL_RATE:LL4/j\$b;") {
             throw PatchException("Home tools array index 0 is not HOME_TOOL_RATE")
+        }
+
+        // The backward scan is linear; it is only sound if no control
+        // flow reaches the array without passing the load. A branch
+        // from inside the span (stock's premium check between the
+        // loads) still executed the load, so only edges from before
+        // the load landing in the span, and handlers for try blocks
+        // starting before the load, are unsound. Switch edges are
+        // resolved from the switch instruction itself (payloads live
+        // elsewhere), and fill-array-data points at a payload, not a
+        // branch.
+        val loadIndex = rateLoad!!
+        val branchEdges = mutableListOf<Pair<Int, Int>>()
+        instructions.forEachIndexed { i, insn ->
+            if (insn is BuilderOffsetInstruction) {
+                when (val targetInsn = insn.target.location.instruction) {
+                    is BuilderSwitchPayload -> targetInsn.switchElements.forEach {
+                        branchEdges += i to it.target.location.index
+                    }
+                    else -> if (insn.opcode != Opcode.FILL_ARRAY_DATA) {
+                        branchEdges += i to insn.target.location.index
+                    }
+                }
+            }
+        }
+        val handlerMerges = method.implementation!!.tryBlocks.any { tryBlock ->
+            val block = tryBlock as? BuilderTryBlock ?: return@any false
+            block.start.location.index < loadIndex &&
+                block.exceptionHandlers.any { handler ->
+                    handler.handler.location.index in loadIndex + 1..arrayIndex
+                }
+        }
+        if (handlerMerges || branchEdges.any { (from, target) ->
+                from < loadIndex && target in loadIndex + 1..arrayIndex
+            }
+        ) {
+            throw PatchException(
+                "Control flow merges between the HOME_TOOL_RATE load " +
+                    "and the home tools array in HomeFactory.a()"
+            )
         }
 
         method.replaceInstruction(
