@@ -92,6 +92,11 @@ val hidePremiumSettingsPatch = bytecodePatch(
                 "Hide premium anchor failed: y3 lacks 2 scratch registers."
             )
         }
+        if (refreshMethod.implementation?.instructions.isNullOrEmpty()) {
+            throw PatchException(
+                "Hide premium anchor failed: y3 has no instructions."
+            )
+        }
         val originalFirst = refreshMethod.getInstruction(0)
         // Tail first, then the guarded head branching past it to the
         // original body when either lookup comes back null.
