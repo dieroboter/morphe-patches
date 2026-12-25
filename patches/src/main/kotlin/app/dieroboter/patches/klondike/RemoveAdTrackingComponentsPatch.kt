@@ -88,11 +88,31 @@ val removeAdTrackingComponentsPatch = resourcePatch(
 
     execute {
         document("AndroidManifest.xml").use { document ->
-            expect(
-                "tracking permissions",
-                removeNamed(document, "uses-permission", TRACKING_PERMISSIONS),
-                TRACKING_PERMISSIONS.size
-            )
+            // Scan both declaration forms: a tracking permission declared
+            // as uses-permission-sdk-23 is still granted on modern
+            // Android and must not survive the strip. Presence of the
+            // sdk-23 form is not asserted; the removed name set is, so
+            // an sdk-23 duplicate of a plain declaration cannot break
+            // the count.
+            val removedPermissionNames = mutableSetOf<String>()
+            for (tag in listOf("uses-permission", "uses-permission-sdk-23")) {
+                val nodes = document.getElementsByTagName(tag)
+                val dead = mutableListOf<Node>()
+                for (i in 0 until nodes.length) {
+                    val element = nodes.item(i) as Element
+                    if (element.androidName() in TRACKING_PERMISSIONS) {
+                        dead += element
+                        removedPermissionNames += element.androidName()
+                    }
+                }
+                dead.forEach { it.parentNode?.removeChild(it) }
+            }
+            if (removedPermissionNames != TRACKING_PERMISSIONS) {
+                throw PatchException(
+                    "Klondike manifest anchor failed: expected permissions " +
+                        "$TRACKING_PERMISSIONS, found $removedPermissionNames."
+                )
+            }
             expect(
                 "init providers",
                 removeNamed(document, "provider", INIT_PROVIDERS),
