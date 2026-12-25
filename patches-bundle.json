@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-25T22:47:06",
-  "description": "## [1.8.0-dev.4](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.3...v1.8.0-dev.4) (2026-12-25)\n\n### Bug Fixes\n\n* assert single home-tools array in GIF Maker ([c37cdc7](https://github.com/dieroboter/morphe-patches/commit/c37cdc714ccb477733c624c53f7bc0a9ac5285d1))\n* consent call uniqueness and liveness in Geometry Dash Meltdown, Geometry Dash SubZero, and Geometry Dash World ([c19874f](https://github.com/dieroboter/morphe-patches/commit/c19874fd2e1abe2bcc5137b994401e03c09e9e68))\n* exact manifest assertions and jumbo strings in File Manager ([e98bde3](https://github.com/dieroboter/morphe-patches/commit/e98bde3fdef8c75ee44a6f1672eba6bd723a6d03))\n* exact provider assertions in Solitaire ([f0aacc9](https://github.com/dieroboter/morphe-patches/commit/f0aacc9634a576e94d9a7539223fe92bdbcd1ff5))\n* harden Flappy Bird audio, rotation clamp, and manifest assertions ([cbfc1bb](https://github.com/dieroboter/morphe-patches/commit/cbfc1bbcb4b8a49df7749150bb297b838b7db86b))\n* register and title assertions in MediaInfo ([7d66cd5](https://github.com/dieroboter/morphe-patches/commit/7d66cd5d872e7825284ce02904bd1ebd3b005a8b))",
-  "download_url": "https://github.com/dieroboter/morphe-patches/releases/download/v1.8.0-dev.4/patches-1.8.0-dev.4.mpp",
+  "created_at": "2026-12-25T22:49:47",
+  "description": "## [1.8.0-dev.5](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.4...v1.8.0-dev.5) (2026-12-25)\n\n### Bug Fixes\n\n* use Morphe MicroG package name in File Manager microG support ([75e05b0](https://github.com/dieroboter/morphe-patches/commit/75e05b02e8bf6d95f70995df4de478901eb420fd))",
+  "download_url": "https://github.com/dieroboter/morphe-patches/releases/download/v1.8.0-dev.5/patches-1.8.0-dev.5.mpp",
   "signature_download_url": "",
-  "version": "1.8.0-dev.4"
+  "version": "1.8.0-dev.5"
 }

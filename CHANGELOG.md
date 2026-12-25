@@ -1,3 +1,9 @@
+## [1.8.0-dev.5](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.4...v1.8.0-dev.5) (2026-12-25)
+
+### Bug Fixes
+
+* use Morphe MicroG package name in File Manager microG support ([75e05b0](https://github.com/dieroboter/morphe-patches/commit/75e05b02e8bf6d95f70995df4de478901eb420fd))
+
 ## [1.8.0-dev.4](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.3...v1.8.0-dev.4) (2026-12-25)
 
 ### Bug Fixes
