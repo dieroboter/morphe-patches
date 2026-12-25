@@ -1,3 +1,11 @@
+## [1.8.0-dev.3](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.2...v1.8.0-dev.3) (2026-12-25)
+
+### Bug Fixes
+
+* assert before removing permissions in Solitaire ([324bfea](https://github.com/dieroboter/morphe-patches/commit/324bfea7dc947725c6fef931a0e8c6174ef0c3f2))
+* correct v4 liveness scan and register checks in Flappy Bird ([daf20d3](https://github.com/dieroboter/morphe-patches/commit/daf20d3437866a559152644490ef2855ceeab8be))
+* exact p0 register check in GIF Maker rate prompts patch ([fadfe85](https://github.com/dieroboter/morphe-patches/commit/fadfe852e17ba773b3469af11221d0319e2db57b))
+
 ## [1.8.0-dev.2](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.1...v1.8.0-dev.2) (2026-12-25)
 
 ### Bug Fixes
