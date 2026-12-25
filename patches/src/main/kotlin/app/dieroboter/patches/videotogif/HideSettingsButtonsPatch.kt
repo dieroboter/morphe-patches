@@ -160,12 +160,12 @@ val hideSettingsButtonsPatch = bytecodePatch(
                 (instruction.opcode.setsWideRegister() && regA != null &&
                     regA + 1 == arrayInstruction.registerC)
         }
-        val rateRef = rateLoad?.let {
-            if (instructions[it].opcode == Opcode.SGET_OBJECT) {
-                (instructions[it] as? ReferenceInstruction)?.reference?.toString()
-            } else {
-                null
-            }
+        val loadIndex = rateLoad
+            ?: throw PatchException("Home tools array index 0 is not HOME_TOOL_RATE")
+        val rateRef = if (instructions[loadIndex].opcode == Opcode.SGET_OBJECT) {
+            (instructions[loadIndex] as? ReferenceInstruction)?.reference?.toString()
+        } else {
+            null
         }
         if (rateRef != "LL4/j\$b;->HOME_TOOL_RATE:LL4/j\$b;") {
             throw PatchException("Home tools array index 0 is not HOME_TOOL_RATE")
@@ -183,7 +183,6 @@ val hideSettingsButtonsPatch = bytecodePatch(
         // or extend past the array. Switch edges are resolved from
         // the switch instruction itself (payloads live elsewhere),
         // and fill-array-data points at a payload, not a branch.
-        val loadIndex = rateLoad!!
         val branchEdges = mutableListOf<Pair<Int, Int>>()
         instructions.forEachIndexed { i, insn ->
             if (insn is BuilderOffsetInstruction) {
