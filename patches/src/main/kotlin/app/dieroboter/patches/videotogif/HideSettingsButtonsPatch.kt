@@ -172,14 +172,17 @@ val hideSettingsButtonsPatch = bytecodePatch(
         }
 
         // The backward scan is linear; it is only sound if no control
-        // flow reaches the array without passing the load. A branch
-        // from inside the span (stock's premium check between the
-        // loads) still executed the load, so only edges from before
-        // the load landing in the span, and handlers for try blocks
-        // starting before the load, are unsound. Switch edges are
-        // resolved from the switch instruction itself (payloads live
-        // elsewhere), and fill-array-data points at a payload, not a
-        // branch.
+        // flow reaches the array without passing the load. Edges from
+        // inside the span (stock's premium check between the loads)
+        // still executed the load, and registerC is never written
+        // inside the span, so only edges from outside the span
+        // landing in it are unsound: from before the load, or
+        // backward from after the array where registerC may have
+        // been overwritten. Likewise handlers for try blocks that
+        // start at or before the load (the load itself can throw)
+        // or extend past the array. Switch edges are resolved from
+        // the switch instruction itself (payloads live elsewhere),
+        // and fill-array-data points at a payload, not a branch.
         val loadIndex = rateLoad!!
         val branchEdges = mutableListOf<Pair<Int, Int>>()
         instructions.forEachIndexed { i, insn ->
@@ -196,13 +199,15 @@ val hideSettingsButtonsPatch = bytecodePatch(
         }
         val handlerMerges = method.implementation!!.tryBlocks.any { tryBlock ->
             val block = tryBlock as? BuilderTryBlock ?: return@any false
-            block.start.location.index < loadIndex &&
+            (block.start.location.index <= loadIndex ||
+                block.end.location.index > arrayIndex + 1) &&
                 block.exceptionHandlers.any { handler ->
                     handler.handler.location.index in loadIndex + 1..arrayIndex
                 }
         }
         if (handlerMerges || branchEdges.any { (from, target) ->
-                from < loadIndex && target in loadIndex + 1..arrayIndex
+                from !in loadIndex + 1..arrayIndex &&
+                    target in loadIndex + 1..arrayIndex
             }
         ) {
             throw PatchException(
