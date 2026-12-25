@@ -1,3 +1,13 @@
+## [1.8.0-dev.6](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.5...v1.8.0-dev.6) (2026-12-25)
+
+### Bug Fixes
+
+* CFG-aware consent scan and register guards in Geometry Dash Meltdown, Geometry Dash SubZero, and Geometry Dash World ([86e8a35](https://github.com/dieroboter/morphe-patches/commit/86e8a35d634f054cab0f27180e3b67158101aae2))
+* CFG-aware liveness guard and buffer clamps in Flappy Bird ([9e088c0](https://github.com/dieroboter/morphe-patches/commit/9e088c0bcb0e549ddd788ec5e04a4609d8bb7b59))
+* manifest duplicate handling and jumbo string in File Manager ([4ae5f48](https://github.com/dieroboter/morphe-patches/commit/4ae5f488b4a76a99d1a64d81afd2104b333a1519))
+* register and duplicate assertions in GIF Maker ([f9e7803](https://github.com/dieroboter/morphe-patches/commit/f9e780326ee687d507b8ef90584f333b8beb85c8))
+* register guard and meta-data dedupe in WiFi FTP Server ([4d3a99e](https://github.com/dieroboter/morphe-patches/commit/4d3a99e95b124442ee09f112b5101246d694171e))
+
 ## [1.8.0-dev.5](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.4...v1.8.0-dev.5) (2026-12-25)
 
 ### Bug Fixes
