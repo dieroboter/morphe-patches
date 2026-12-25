@@ -91,7 +91,8 @@ val microGSupportPatch = bytecodePatch(
     description = "Routes Google Play services calls to MicroG-RE so Google Drive " +
         "sign-in works in the re-signed build. Only enable this if MicroG-RE is " +
         "installed and signed in to your Google account; without it, Google " +
-        "sign-in will not work at all.",
+        "sign-in will not work at all. If the consent screen repeats when " +
+        "adding another Drive account, force-quit MicroG-RE and try again.",
     default = false
 ) {
     compatibleWith(COMPATIBILITY_FILE_MANAGER)
