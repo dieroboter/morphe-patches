@@ -85,23 +85,23 @@ val disableAdConsentPatch = bytecodePatch(
                 "setEnabled(Z) argument register aliases its receiver in setupGAM"
             )
         }
-        // Branch, switch, and exception-handler targets, as
-        // (source index, target index) pairs; handlers have no source
-        // instruction, marked -1. The linear scans below are only sound
-        // if no control flow jumps into or past the spans they check.
+        // Branch and switch targets, as (source index, target index)
+        // pairs. Switch edges are keyed by the switch instruction, not
+        // its payload: the payload usually sits at the end of the
+        // method, so keying by it would miss a switch inside a checked
+        // span. The linear scans below are only sound if no control
+        // flow jumps into or out of the spans they check.
         val branchTargets = mutableListOf<Pair<Int, Int>>()
         instructions.forEachIndexed { i, insn ->
-            when (insn) {
-                is BuilderOffsetInstruction ->
-                    branchTargets += i to insn.target.location.index
-                is BuilderSwitchPayload -> insn.switchElements.forEach {
-                    branchTargets += i to it.target.location.index
+            if (insn is BuilderOffsetInstruction) {
+                when (val targetInsn = insn.target.location.instruction) {
+                    is BuilderSwitchPayload -> targetInsn.switchElements.forEach {
+                        branchTargets += i to it.target.location.index
+                    }
+                    else -> if (insn.opcode != Opcode.FILL_ARRAY_DATA) {
+                        branchTargets += i to insn.target.location.index
+                    }
                 }
-            }
-        }
-        method.implementation!!.tryBlocks.forEach { tryBlock ->
-            (tryBlock as? BuilderTryBlock)?.exceptionHandlers?.forEach {
-                branchTargets += -1 to it.handler.location.index
             }
         }
         // The inserted const/4 overwrites the argument register, so the
@@ -161,18 +161,30 @@ val disableAdConsentPatch = bytecodePatch(
             killIndex = i
             break
         }
-        // A branch into the span, or past the killing write, could reach
-        // a later read with the clobbered value still live.
-        val kill = killIndex
-        if (kill != null && branchTargets.any { (from, target) ->
-                target in setEnabledIndex + 1..kill ||
-                    (from in setEnabledIndex..kill && target > kill)
+        // A branch into the span, out of it in either direction, or an
+        // exception handler escaping it could reach a later read (or a
+        // loop iteration before the call) with the clobbered value
+        // still live. With no killing write the span runs to the end
+        // of the method, and the check still applies.
+        val effectiveEnd = killIndex ?: instructions.lastIndex
+        val branchEscapes = branchTargets.any { (from, target) ->
+            target in setEnabledIndex + 1..effectiveEnd ||
+                (from in setEnabledIndex..effectiveEnd &&
+                    target !in setEnabledIndex + 1..effectiveEnd)
+        }
+        val handlerEscapes = method.implementation!!.tryBlocks.any { tryBlock ->
+            val block = tryBlock as? BuilderTryBlock ?: return@any false
+            val overlapsSpan = block.start.location.index <= effectiveEnd &&
+                block.end.location.index > setEnabledIndex
+            overlapsSpan && block.exceptionHandlers.any { handler ->
+                handler.handler.location.index !in setEnabledIndex + 1..effectiveEnd
             }
-        ) {
+        }
+        if (branchEscapes || handlerEscapes) {
             throw PatchException(
-                "Control flow jumps into or past the argument register " +
-                    "overwrite after setEnabled(Z) in setupGAM; the linear " +
-                    "liveness scan cannot be trusted"
+                "Control flow jumps into or out of the argument register " +
+                    "overwrite span after setEnabled(Z) in setupGAM; the " +
+                    "linear liveness scan cannot be trusted"
             )
         }
         // Stop at the first instruction that actually writes the argument
