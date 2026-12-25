@@ -1,3 +1,11 @@
+## [1.8.0-dev.8](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.7...v1.8.0-dev.8) (2026-12-25)
+
+### Bug Fixes
+
+* bounds-check before multiply and merge guard in Flappy Bird ([388523a](https://github.com/dieroboter/morphe-patches/commit/388523a43caedd3939b8c3c1e4fc7590e40d7592))
+* handler merge check in Geometry Dash Meltdown, Geometry Dash SubZero, and Geometry Dash World consent patch ([3dfb8c0](https://github.com/dieroboter/morphe-patches/commit/3dfb8c0bdcfd8e4ae0b84e0c8bd9c6c4599eb801))
+* merge guard on home tools load scan in GIF Maker ([bb2cf36](https://github.com/dieroboter/morphe-patches/commit/bb2cf36173de20dfea7af015150254eb07a6ba0c))
+
 ## [1.8.0-dev.7](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.6...v1.8.0-dev.7) (2026-12-25)
 
 ### Bug Fixes
