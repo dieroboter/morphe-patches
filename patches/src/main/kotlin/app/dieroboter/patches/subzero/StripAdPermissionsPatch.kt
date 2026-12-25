@@ -37,12 +37,18 @@ val stripAdPermissionsPatch = resourcePatch(
 
     execute {
         document("AndroidManifest.xml").use { document ->
-            val permissions = document.getElementsByTagName("uses-permission")
+            // Scan both declaration forms: a tracking permission declared
+            // as uses-permission-sdk-23 is still granted on modern Android
+            // and must not survive the strip. None use that form in
+            // 2.2.148; presence is not asserted, removal is.
             val deadPermissions = mutableListOf<Node>()
-            for (i in 0 until permissions.length) {
-                val element = permissions.item(i) as Element
-                if (element.getAttribute("android:name") in AD_PERMISSIONS) {
-                    deadPermissions += element
+            for (tag in listOf("uses-permission", "uses-permission-sdk-23")) {
+                val permissions = document.getElementsByTagName(tag)
+                for (i in 0 until permissions.length) {
+                    val element = permissions.item(i) as Element
+                    if (element.getAttribute("android:name") in AD_PERMISSIONS) {
+                        deadPermissions += element
+                    }
                 }
             }
             // Every named permission is present in 2.2.148; a missing one
