@@ -152,13 +152,6 @@ val removePremiumReferencesPatch = resourcePatch(
         // empty section header (or its spacing) remains above them.
         val settingsPath = "res/xml/fragment_settings.xml"
         val settingsFile = get(settingsPath)
-        val settingsText = settingsFile.readText()
-        if ("PreferenceCategory" !in settingsText || "premium_title" !in settingsText) {
-            throw PatchException(
-                "MediaInfo anchor failed: staged $settingsPath does not contain the " +
-                    "premium PreferenceCategory; refusing to edit an unexpected file."
-            )
-        }
         val settingsDoc = DocumentBuilderFactory.newInstance()
             .apply { isNamespaceAware = true }
             .newDocumentBuilder()
@@ -171,6 +164,16 @@ val removePremiumReferencesPatch = resourcePatch(
             )
         }
         val category = categories.item(0) as Element
+        // The category must be the premium one, identified by its title
+        // attribute on the parsed element, not by text anywhere in the
+        // file. Namespace-aware parsing keeps the qualified name.
+        if (category.getAttribute("android:title") != "@string/premium_title") {
+            throw PatchException(
+                "MediaInfo anchor failed: PreferenceCategory in $settingsPath " +
+                    "has title \"${category.getAttribute("android:title")}\" " +
+                    "(expected @string/premium_title)."
+            )
+        }
         val screen = category.parentNode
             ?: throw PatchException("MediaInfo anchor failed: premium category has no parent.")
         val promoted = mutableListOf<Node>()
