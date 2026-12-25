@@ -32,7 +32,15 @@ val disableRatePromptsPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_VIDEO_TO_GIF)
 
     execute {
-        RateDialogGateFingerprint.method.addInstructions(
+        val rateDialogGate = RateDialogGateFingerprint.method
+        // The prepended block writes v0; it must exist.
+        if ((rateDialogGate.implementation?.registerCount ?: 0) < 1) {
+            throw PatchException(
+                "RateDialogGateFingerprint anchor failed: ${rateDialogGate.definingClass}->${rateDialogGate.name} " +
+                    "has no registers for the v0 write"
+            )
+        }
+        rateDialogGate.addInstructions(
             0,
             """
                 const/4 v0, 0x0

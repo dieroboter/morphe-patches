@@ -64,23 +64,23 @@ private val hideSettingsButtonsResourcePatch = resourcePatch {
             val views = document.getElementsByTagName(
                 "androidx.recyclerview.widget.RecyclerView"
             )
-            var resized = false
-            for (i in 0 until views.length) {
-                val element = views.item(i) as Element
-                if (element.getAttribute("android:id") == "@id/home_tool") {
-                    if (element.getAttribute("app:spanCount") != "3") {
-                        throw PatchException(
-                            "Unexpected home_tool spanCount in activity_home.xml: " +
-                                element.getAttribute("app:spanCount")
-                        )
-                    }
-                    element.setAttribute("app:spanCount", "2")
-                    resized = true
-                }
+            val homeTools = (0 until views.length)
+                .map { views.item(it) as Element }
+                .filter { it.getAttribute("android:id") == "@id/home_tool" }
+            if (homeTools.size != 1) {
+                throw PatchException(
+                    "Expected exactly one home_tool RecyclerView in " +
+                        "activity_home.xml, found ${homeTools.size}"
+                )
             }
-            if (!resized) {
-                throw PatchException("home_tool RecyclerView not found in activity_home.xml")
+            val homeTool = homeTools.single()
+            if (homeTool.getAttribute("app:spanCount") != "3") {
+                throw PatchException(
+                    "Unexpected home_tool spanCount in activity_home.xml: " +
+                        homeTool.getAttribute("app:spanCount")
+                )
             }
+            homeTool.setAttribute("app:spanCount", "2")
         }
     }
 }
