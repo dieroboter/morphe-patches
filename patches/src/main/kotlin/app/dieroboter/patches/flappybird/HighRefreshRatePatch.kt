@@ -241,14 +241,23 @@ private val BEGIN = """
     return-void
 """
 
-// Record the sprite count, clamped to the pool size: PREDICT and the
-// emitters index the pool and the record buffers by it, so a count past
-// the pool (recordMethod already drops those sprites) must not survive.
+// Record the sprite count, clamped to the pool size and to the record
+// buffer capacity: PREDICT and the emitters index the pool and the record
+// buffers by it, so a count past either (recordMethod already drops those
+// sprites) must not survive. The buffer clamp matters if the pool was
+// recreated larger than the buffers BEGIN allocated.
 private val END = """
     sget v0, $C->c:I
     sget-object v1, $C->a:[Lorg/andengine/c/d/a;
+    if-eqz v1, :buffer
+    array-length v1, v1
+    if-le v0, v1, :buffer
+    move v0, v1
+    :buffer
+    sget-object v1, $C->fbxCur:[F
     if-eqz v1, :store
     array-length v1, v1
+    div-int/lit8 v1, v1, 0xf
     if-le v0, v1, :store
     move v0, v1
     :store
@@ -276,7 +285,8 @@ private val TAG_CLEAR = """
 // The fbx* state is static, so it survives GameActivity being finished and
 // relaunched in the same process. Clear it on every onCreate, or the first
 // frames of the new session predict and interpolate from the previous
-// session's records.
+// session's records. The buffers are nulled too, so BEGIN reallocates
+// them against the current pool instead of reusing a stale size.
 private val RESET = """
     const/4 v0, 0x0
     sput v0, $C->fbxCurN:I
@@ -288,6 +298,8 @@ private val RESET = """
     sput v0, $C->fbxTr:F
     sput v0, $C->fbxTagged:F
     sput-boolean v0, $C->fbxTap:Z
+    sput-object v0, $C->fbxCur:[F
+    sput-object v0, $C->fbxPrev:[F
     return-void
 """
 
@@ -575,6 +587,13 @@ val highRefreshRatePatch = bytecodePatch(
             } + 1
             if (implementation!!.registerCount - paramRegisters < 2) {
                 throw PatchException("Scene update has insufficient local scratch registers")
+            }
+            // invoke-static {p1} below encodes p1 in 4 bits; p1 is the
+            // last register only in a non-static method.
+            if (AccessFlags.STATIC.isSet(accessFlags) ||
+                implementation!!.registerCount > 16
+            ) {
+                throw PatchException("Scene update register layout exceeds 4-bit encoding")
             }
             val superCall = requireFirstIndex {
                 it.opcode == Opcode.INVOKE_SUPER && it.refString() == "Lorg/andengine/c/b/e;->a(F)V"

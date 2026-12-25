@@ -113,10 +113,16 @@ val modernizeResourcesPatch = resourcePatch(
             val splashChildren = (0 until splash.childNodes.length).map { splash.childNodes.item(it) }
             val launcherFilter = splashChildren.firstOrNull { it.nodeName == "intent-filter" }
                 ?: throw PatchException("SplashScreen has no intent-filter to move")
-            // The game activity must exist to receive the launcher filter
-            // and the AdActivity must exist to be removed; either missing
-            // means the manifest shape changed.
-            listOf("com.dotgears.GameActivity", "com.google.ads.AdActivity").forEach { name ->
+            // The splash activity must exist exactly once to be removed
+            // (a duplicate would survive the removal below), the game
+            // activity to receive the launcher filter, and the AdActivity
+            // to be removed; any missing or duplicated means the manifest
+            // shape changed.
+            listOf(
+                "com.dotgears.flappy.SplashScreen",
+                "com.dotgears.GameActivity",
+                "com.google.ads.AdActivity",
+            ).forEach { name ->
                 val count = activityList.count { it.getAttribute("android:name") == name }
                 if (count != 1) {
                     throw PatchException("Expected one $name activity in the manifest, found $count")

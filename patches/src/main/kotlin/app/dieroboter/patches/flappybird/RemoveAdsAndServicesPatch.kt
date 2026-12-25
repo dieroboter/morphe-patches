@@ -7,6 +7,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
+import com.android.tools.smali.dexlib2.builder.BuilderSwitchPayload
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -71,8 +73,27 @@ val removeAdsAndServicesPatch = bytecodePatch(
             // The const/4 below clobbers v4. That is safe only if v4 is dead
             // there: scan forward and require the first later mention of v4
             // to be a write (stock rewrites it with the layout height, then
-            // the AdView). A read first means the value is still live.
+            // the AdView). A read first means the value is still live. The
+            // scan is linear, so it is only trusted when no branch, switch,
+            // or exception handler can jump into or past the killing write:
+            // collect every target index up front and check below.
             val instrs = implementation!!.instructions
+            val branchTargets = mutableMapOf<Int, MutableList<Int>>()
+            instrs.forEachIndexed { index, insn ->
+                when (insn) {
+                    is BuilderOffsetInstruction ->
+                        branchTargets.getOrPut(index) { mutableListOf() } +=
+                            insn.target.location.index
+                    is BuilderSwitchPayload ->
+                        insn.switchElements.forEach { element ->
+                            branchTargets.getOrPut(index) { mutableListOf() } +=
+                                element.target.location.index
+                        }
+                }
+            }
+            val handlerTargets = implementation!!.tryBlocks.flatMap { block ->
+                block.exceptionHandlers.map { it.handler.location.index }
+            }
             for (i in refresh + 1 until instrs.size) {
                 val insn = instrs[i]
                 // A wide operand occupies its register and the next one,
@@ -126,6 +147,21 @@ val removeAdsAndServicesPatch = bytecodePatch(
                     throw PatchException(
                         "v4 is read after refreshDrawableState in GameActivity.b(); " +
                             "the visibility scratch would clobber a live value"
+                    )
+                }
+                // Killing write at i. A target landing in (refresh, i]
+                // could reach a read the linear scan skipped, and a branch
+                // in [refresh, i] jumping past i could skip the write
+                // entirely; either makes the linear verdict untrustworthy.
+                val jumpedInto = branchTargets.values.flatten().any { it in refresh + 1..i } ||
+                    handlerTargets.any { it in refresh + 1..i }
+                val jumpedPast = branchTargets.any { (index, targets) ->
+                    index in refresh..i && targets.any { it > i }
+                }
+                if (jumpedInto || jumpedPast) {
+                    throw PatchException(
+                        "Control flow around refreshDrawableState in GameActivity.b() " +
+                            "makes the v4 liveness scan untrustworthy"
                     )
                 }
                 break
