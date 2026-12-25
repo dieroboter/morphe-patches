@@ -1,3 +1,14 @@
+## [1.8.0-dev.4](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.3...v1.8.0-dev.4) (2026-12-25)
+
+### Bug Fixes
+
+* assert single home-tools array in GIF Maker ([c37cdc7](https://github.com/dieroboter/morphe-patches/commit/c37cdc714ccb477733c624c53f7bc0a9ac5285d1))
+* consent call uniqueness and liveness in Geometry Dash Meltdown, Geometry Dash SubZero, and Geometry Dash World ([c19874f](https://github.com/dieroboter/morphe-patches/commit/c19874fd2e1abe2bcc5137b994401e03c09e9e68))
+* exact manifest assertions and jumbo strings in File Manager ([e98bde3](https://github.com/dieroboter/morphe-patches/commit/e98bde3fdef8c75ee44a6f1672eba6bd723a6d03))
+* exact provider assertions in Solitaire ([f0aacc9](https://github.com/dieroboter/morphe-patches/commit/f0aacc9634a576e94d9a7539223fe92bdbcd1ff5))
+* harden Flappy Bird audio, rotation clamp, and manifest assertions ([cbfc1bb](https://github.com/dieroboter/morphe-patches/commit/cbfc1bbcb4b8a49df7749150bb297b838b7db86b))
+* register and title assertions in MediaInfo ([7d66cd5](https://github.com/dieroboter/morphe-patches/commit/7d66cd5d872e7825284ce02904bd1ebd3b005a8b))
+
 ## [1.8.0-dev.3](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.2...v1.8.0-dev.3) (2026-12-25)
 
 ### Bug Fixes
