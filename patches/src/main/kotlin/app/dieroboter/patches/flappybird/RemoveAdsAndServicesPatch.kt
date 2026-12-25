@@ -75,25 +75,29 @@ val removeAdsAndServicesPatch = bytecodePatch(
             // to be a write (stock rewrites it with the layout height, then
             // the AdView). A read first means the value is still live. The
             // scan is linear, so it is only trusted when no branch, switch,
-            // or exception handler can jump into or past the killing write:
-            // collect every target index up front and check below.
+            // or exception handler can enter, leave, or skip past the span
+            // up to the killing write: collect every edge up front and
+            // check after the scan, whether or not a killing write exists.
             val instrs = implementation!!.instructions
             val branchTargets = mutableMapOf<Int, MutableList<Int>>()
             instrs.forEachIndexed { index, insn ->
-                when (insn) {
-                    is BuilderOffsetInstruction ->
-                        branchTargets.getOrPut(index) { mutableListOf() } +=
-                            insn.target.location.index
-                    is BuilderSwitchPayload ->
-                        insn.switchElements.forEach { element ->
+                if (insn is BuilderOffsetInstruction) {
+                    // Switch edges belong to the switch instruction, not
+                    // its payload (which usually sits at the method end);
+                    // fill-array-data points at data, not a branch.
+                    val target = insn.target.location.instruction
+                    if (target is BuilderSwitchPayload) {
+                        target.switchElements.forEach { element ->
                             branchTargets.getOrPut(index) { mutableListOf() } +=
                                 element.target.location.index
                         }
+                    } else if (insn.opcode != Opcode.FILL_ARRAY_DATA) {
+                        branchTargets.getOrPut(index) { mutableListOf() } +=
+                            insn.target.location.index
+                    }
                 }
             }
-            val handlerTargets = implementation!!.tryBlocks.flatMap { block ->
-                block.exceptionHandlers.map { it.handler.location.index }
-            }
+            var killIndex: Int? = null
             for (i in refresh + 1 until instrs.size) {
                 val insn = instrs[i]
                 // A wide operand occupies its register and the next one,
@@ -149,22 +153,40 @@ val removeAdsAndServicesPatch = bytecodePatch(
                             "the visibility scratch would clobber a live value"
                     )
                 }
-                // Killing write at i. A target landing in (refresh, i]
-                // could reach a read the linear scan skipped, and a branch
-                // in [refresh, i] jumping past i could skip the write
-                // entirely; either makes the linear verdict untrustworthy.
-                val jumpedInto = branchTargets.values.flatten().any { it in refresh + 1..i } ||
-                    handlerTargets.any { it in refresh + 1..i }
-                val jumpedPast = branchTargets.any { (index, targets) ->
-                    index in refresh..i && targets.any { it > i }
-                }
-                if (jumpedInto || jumpedPast) {
-                    throw PatchException(
-                        "Control flow around refreshDrawableState in GameActivity.b() " +
-                            "makes the v4 liveness scan untrustworthy"
-                    )
-                }
+                killIndex = i
                 break
+            }
+            // With no killing write the span runs to the method end; the
+            // control-flow check applies either way. A branch into the
+            // span could reach a read the linear scan skipped, and a
+            // branch out of it (forward past the kill, or backward to
+            // before the clobber, where v4 may be read next iteration)
+            // escapes the verdict. Targeting refresh itself is safe: it
+            // only reads the receiver, already checked not to be v4, and
+            // re-running it re-clobbers v4 before any later read. A try
+            // block overlapping the span whose handler sits outside it
+            // likewise bypasses the killing write.
+            val effectiveEnd = killIndex ?: instrs.lastIndex
+            val jumpedInto = branchTargets.values.flatten()
+                .any { it in refresh + 1..effectiveEnd }
+            val jumpedOut = branchTargets.any { (index, targets) ->
+                index in refresh..effectiveEnd && targets.any {
+                    it != refresh && it !in refresh + 1..effectiveEnd
+                }
+            }
+            val handlerEscapes = implementation!!.tryBlocks.any { block ->
+                val start = block.start.location.index
+                val end = block.end.location.index
+                start <= effectiveEnd && end > refresh &&
+                    block.exceptionHandlers.any { handler ->
+                        handler.handler.location.index !in refresh + 1..effectiveEnd
+                    }
+            }
+            if (jumpedInto || jumpedOut || handlerEscapes) {
+                throw PatchException(
+                    "Control flow around refreshDrawableState in GameActivity.b() " +
+                        "makes the v4 liveness scan untrustworthy"
+                )
             }
             addInstructions(
                 refresh + 1,
