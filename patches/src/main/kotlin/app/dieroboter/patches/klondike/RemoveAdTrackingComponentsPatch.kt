@@ -95,24 +95,26 @@ val removeAdTrackingComponentsPatch = resourcePatch(
             // an sdk-23 duplicate of a plain declaration cannot break
             // the count.
             val removedPermissionNames = mutableSetOf<String>()
+            val deadPermissions = mutableListOf<Node>()
             for (tag in listOf("uses-permission", "uses-permission-sdk-23")) {
                 val nodes = document.getElementsByTagName(tag)
-                val dead = mutableListOf<Node>()
                 for (i in 0 until nodes.length) {
                     val element = nodes.item(i) as Element
                     if (element.androidName() in TRACKING_PERMISSIONS) {
-                        dead += element
+                        deadPermissions += element
                         removedPermissionNames += element.androidName()
                     }
                 }
-                dead.forEach { it.parentNode?.removeChild(it) }
             }
+            // Assert before removing, matching the other strip patches:
+            // a failed anchor leaves the document untouched.
             if (removedPermissionNames != TRACKING_PERMISSIONS) {
                 throw PatchException(
                     "Klondike manifest anchor failed: expected permissions " +
                         "$TRACKING_PERMISSIONS, found $removedPermissionNames."
                 )
             }
+            deadPermissions.forEach { it.parentNode?.removeChild(it) }
             expect(
                 "init providers",
                 removeNamed(document, "provider", INIT_PROVIDERS),
