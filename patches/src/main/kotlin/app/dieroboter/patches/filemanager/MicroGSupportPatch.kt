@@ -140,14 +140,21 @@ val microGSupportPatch = bytecodePatch(
         // action, dropped library) must fail the patch, not ship a
         // half-rerouted build like the first picker failure.
         val replacedCounts = replacements.keys.associateWith { 0 }.toMutableMap()
+        fun stringOf(instruction: com.android.tools.smali.dexlib2.iface.instruction.Instruction) =
+            if (instruction.opcode == Opcode.CONST_STRING ||
+                instruction.opcode == Opcode.CONST_STRING_JUMBO
+            ) {
+                (instruction as? ReferenceInstruction)?.reference
+                    ?.let { it as? StringReference }?.string
+            } else null
+        // Collect candidate classes first, mutate in a second pass:
+        // replacing instructions while classDefForEach is still walking
+        // the class list relies on the patcher tolerating mutation
+        // during iteration, which is not a contract worth depending on.
+        val candidates = mutableListOf<
+            Pair<com.android.tools.smali.dexlib2.iface.ClassDef, Boolean>
+            >()
         classDefForEach { classDef ->
-            fun stringOf(instruction: com.android.tools.smali.dexlib2.iface.instruction.Instruction) =
-                if (instruction.opcode == Opcode.CONST_STRING ||
-                    instruction.opcode == Opcode.CONST_STRING_JUMBO
-                ) {
-                    (instruction as? ReferenceInstruction)?.reference
-                        ?.let { it as? StringReference }?.string
-                } else null
             val hasGmsString = classDef.methods.any { method ->
                 method.implementation?.instructions?.any { instruction ->
                     stringOf(instruction) in replacements
@@ -166,7 +173,9 @@ val microGSupportPatch = bytecodePatch(
                         ?.toString()?.contains("Landroid/accounts/Account;") == true
                 } == true
             }
-
+            candidates += classDef to referencesAccount
+        }
+        for ((classDef, referencesAccount) in candidates) {
             mutableClassDefBy(classDef).methods.forEach { method ->
                 val instructions = method.implementation?.instructions ?: return@forEach
                 instructions.forEachIndexed { index, instruction ->
