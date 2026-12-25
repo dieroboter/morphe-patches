@@ -21,18 +21,27 @@ private val disableCrashlyticsCollectionResourcePatch = resourcePatch {
             // Update the flag in place if the build already ships it;
             // appending a second meta-data with the same name would leave
             // duplicate entries for one key.
+            // Update every existing entry: if duplicates are already
+            // present, leaving one stale would keep collection on.
             val existing = (0 until application.childNodes.length)
                 .map { application.childNodes.item(it) }
                 .filterIsInstance<Element>()
-                .firstOrNull {
+                .filter {
                     it.tagName == "meta-data" &&
                         it.getAttribute("android:name") == "firebase_crashlytics_collection_enabled"
                 }
-            val metaData = existing ?: document.createElement("meta-data").also {
-                it.setAttribute("android:name", "firebase_crashlytics_collection_enabled")
-                application.appendChild(it)
+            val targets = existing.ifEmpty {
+                listOf(document.createElement("meta-data").also {
+                    it.setAttribute(
+                        "android:name",
+                        "firebase_crashlytics_collection_enabled"
+                    )
+                    application.appendChild(it)
+                })
             }
-            metaData.setAttribute("android:value", "false")
+            for (metaData in targets) {
+                metaData.setAttribute("android:value", "false")
+            }
         }
     }
 }
