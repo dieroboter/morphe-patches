@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-25T23:07:58",
-  "description": "## [1.8.0-dev.6](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.5...v1.8.0-dev.6) (2026-12-25)\n\n### Bug Fixes\n\n* CFG-aware consent scan and register guards in Geometry Dash Meltdown, Geometry Dash SubZero, and Geometry Dash World ([86e8a35](https://github.com/dieroboter/morphe-patches/commit/86e8a35d634f054cab0f27180e3b67158101aae2))\n* CFG-aware liveness guard and buffer clamps in Flappy Bird ([9e088c0](https://github.com/dieroboter/morphe-patches/commit/9e088c0bcb0e549ddd788ec5e04a4609d8bb7b59))\n* manifest duplicate handling and jumbo string in File Manager ([4ae5f48](https://github.com/dieroboter/morphe-patches/commit/4ae5f488b4a76a99d1a64d81afd2104b333a1519))\n* register and duplicate assertions in GIF Maker ([f9e7803](https://github.com/dieroboter/morphe-patches/commit/f9e780326ee687d507b8ef90584f333b8beb85c8))\n* register guard and meta-data dedupe in WiFi FTP Server ([4d3a99e](https://github.com/dieroboter/morphe-patches/commit/4d3a99e95b124442ee09f112b5101246d694171e))",
-  "download_url": "https://github.com/dieroboter/morphe-patches/releases/download/v1.8.0-dev.6/patches-1.8.0-dev.6.mpp",
+  "created_at": "2026-12-25T23:21:31",
+  "description": "## [1.8.0-dev.7](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.6...v1.8.0-dev.7) (2026-12-25)\n\n### Bug Fixes\n\n* close CFG guard gaps in Flappy Bird ([de54034](https://github.com/dieroboter/morphe-patches/commit/de54034cf6fc82bb66c94d857b8833be870abc7c))\n* close CFG guard gaps in Geometry Dash Meltdown, Geometry Dash SubZero, and Geometry Dash World ([912e32a](https://github.com/dieroboter/morphe-patches/commit/912e32a3813ea1bb7253345a88aa06f9d36a0317))",
+  "download_url": "https://github.com/dieroboter/morphe-patches/releases/download/v1.8.0-dev.7/patches-1.8.0-dev.7.mpp",
   "signature_download_url": "",
-  "version": "1.8.0-dev.6"
+  "version": "1.8.0-dev.7"
 }

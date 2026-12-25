@@ -1,3 +1,10 @@
+## [1.8.0-dev.7](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.6...v1.8.0-dev.7) (2026-12-25)
+
+### Bug Fixes
+
+* close CFG guard gaps in Flappy Bird ([de54034](https://github.com/dieroboter/morphe-patches/commit/de54034cf6fc82bb66c94d857b8833be870abc7c))
+* close CFG guard gaps in Geometry Dash Meltdown, Geometry Dash SubZero, and Geometry Dash World ([912e32a](https://github.com/dieroboter/morphe-patches/commit/912e32a3813ea1bb7253345a88aa06f9d36a0317))
+
 ## [1.8.0-dev.6](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.5...v1.8.0-dev.6) (2026-12-25)
 
 ### Bug Fixes
