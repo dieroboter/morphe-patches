@@ -2,11 +2,15 @@ package app.dieroboter.patches.filemanager
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.dieroboter.patches.shared.Constants.COMPATIBILITY_FILE_MANAGER
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -40,11 +44,21 @@ private val microGManifestPatch = resourcePatch {
                 .getElementsByTagName("application")
                 .item(0) as Element
 
+            // Update in place if a future stock build (or a re-patch)
+            // already declares the entry; appending a second meta-data
+            // with the same name would leave which value wins undefined.
             fun addMetaData(name: String, value: String) {
-                val metaData = document.createElement("meta-data")
+                val existing = (0 until application.childNodes.length)
+                    .map { application.childNodes.item(it) }
+                    .filterIsInstance<Element>()
+                    .firstOrNull {
+                        it.tagName == "meta-data" &&
+                            it.getAttribute("android:name") == name
+                    }
+                val metaData = existing ?: document.createElement("meta-data")
+                    .also { application.appendChild(it) }
                 metaData.setAttribute("android:name", name)
                 metaData.setAttribute("android:value", value)
-                application.appendChild(metaData)
             }
             addMetaData("$MICROG_PACKAGE.SPOOFED_PACKAGE_NAME", APP_PACKAGE)
             addMetaData("$MICROG_PACKAGE.SPOOFED_PACKAGE_SIGNATURE", ORIGINAL_CERT_SHA1)
@@ -55,9 +69,18 @@ private val microGManifestPatch = resourcePatch {
                 .filterIsInstance<Element>()
                 .firstOrNull { it.tagName == "queries" }
                 ?: document.createElement("queries").also { manifest.appendChild(it) }
-            val microGQuery = document.createElement("package")
-            microGQuery.setAttribute("android:name", MICROG_PACKAGE)
-            queries.appendChild(microGQuery)
+            val alreadyQueried = (0 until queries.childNodes.length)
+                .map { queries.childNodes.item(it) }
+                .filterIsInstance<Element>()
+                .any {
+                    it.tagName == "package" &&
+                        it.getAttribute("android:name") == MICROG_PACKAGE
+                }
+            if (!alreadyQueried) {
+                val microGQuery = document.createElement("package")
+                microGQuery.setAttribute("android:name", MICROG_PACKAGE)
+                queries.appendChild(microGQuery)
+            }
         }
     }
 }
@@ -113,10 +136,15 @@ val microGSupportPatch = bytecodePatch(
                 "$MICROG_PACKAGE.auth.service.START",
             "com.google" to "app.revanced"
         )
-        var replaced = 0
+        // Counted per key: a key silently stopping matching (renamed
+        // action, dropped library) must fail the patch, not ship a
+        // half-rerouted build like the first picker failure.
+        val replacedCounts = replacements.keys.associateWith { 0 }.toMutableMap()
         classDefForEach { classDef ->
             fun stringOf(instruction: com.android.tools.smali.dexlib2.iface.instruction.Instruction) =
-                if (instruction.opcode == Opcode.CONST_STRING) {
+                if (instruction.opcode == Opcode.CONST_STRING ||
+                    instruction.opcode == Opcode.CONST_STRING_JUMBO
+                ) {
                     (instruction as? ReferenceInstruction)?.reference
                         ?.let { it as? StringReference }?.string
                 } else null
@@ -127,26 +155,51 @@ val microGSupportPatch = bytecodePatch(
             }
             if (!hasGmsString) return@classDefForEach
 
+            // "com.google" is only the account type in classes that
+            // actually handle accounts; the same literal anywhere else
+            // is not ours to rewrite. The framework Account type cannot
+            // be renamed by R8, so it is a stable gate (all 8 classes
+            // holding the literal in 3.8.7 reference it).
+            val referencesAccount = classDef.methods.any { method ->
+                method.implementation?.instructions?.any { instruction ->
+                    (instruction as? ReferenceInstruction)?.reference
+                        ?.toString()?.contains("Landroid/accounts/Account;") == true
+                } == true
+            }
+
             mutableClassDefBy(classDef).methods.forEach { method ->
                 val instructions = method.implementation?.instructions ?: return@forEach
                 instructions.forEachIndexed { index, instruction ->
-                    val replacement = replacements[stringOf(instruction)]
-                    if (replacement != null) {
+                    val key = stringOf(instruction)
+                    val replacement = replacements[key]
+                    if (key != null && replacement != null &&
+                        (key != "com.google" || referencesAccount)
+                    ) {
                         val register =
                             (instruction as OneRegisterInstruction).registerA
+                        // Keep the jumbo form: a plain const-string
+                        // cannot encode a string-table index past 65535.
+                        val opcode =
+                            if (instruction.opcode == Opcode.CONST_STRING_JUMBO) {
+                                "const-string/jumbo"
+                            } else {
+                                "const-string"
+                            }
                         method.replaceInstruction(
                             index,
-                            "const-string v$register, \"$replacement\""
+                            "$opcode v$register, \"$replacement\""
                         )
-                        replaced++
+                        replacedCounts[key] = replacedCounts.getValue(key) + 1
                     }
                 }
             }
         }
-        if (replaced == 0) {
-            throw PatchException(
-                "microG support anchor failed: no \"$GMS_PACKAGE\" string loads found."
-            )
+        for ((key, count) in replacedCounts) {
+            if (count == 0) {
+                throw PatchException(
+                    "microG support anchor failed: no \"$key\" string loads replaced."
+                )
+            }
         }
 
         // The Play services availability check (GooglePlayServicesUtil,
@@ -155,11 +208,17 @@ val microGSupportPatch = bytecodePatch(
         // the app shows "won't run without Google Play services"
         // (on-device, Dec 24, 2026). Report success instead: MicroG-RE
         // being present is this patch's stated precondition.
-        Fingerprint(
+        val availabilityMethod = Fingerprint(
             returnType = "I",
             parameters = listOf("Landroid/content/Context;", "I"),
             strings = listOf("MetadataValueReader", "This should never happen.")
-        ).method.addInstructions(0, "const/4 v0, 0x0\nreturn v0")
+        ).method
+        if ((availabilityMethod.implementation?.registerCount ?: 0) < 1) {
+            throw PatchException(
+                "microG support anchor failed: availability check has no v0 register."
+            )
+        }
+        availabilityMethod.addInstructions(0, "const/4 v0, 0x0\nreturn v0")
 
         // The app resolves a picked account name by scanning
         // AccountManager.getAccountsByType (ax/mg/a in 3.8.7). Since
@@ -169,12 +228,34 @@ val microGSupportPatch = bytecodePatch(
         // account information" before any token is requested
         // (on-device, Dec 24, 2026). Construct the Account directly
         // from the name; the scan only ever turned a name into one.
-        Fingerprint(
+        // A null/empty name keeps the original behavior of returning
+        // null (Account's constructor rejects empty names). The branch
+        // targets the construct block through an ExternalLabel, tail
+        // inserted first: in-text labels in inserted blocks have
+        // assembled to wrong targets with this patcher.
+        val accountMethod = Fingerprint(
             definingClass = "Lax/mg/a;",
             name = "a",
             returnType = "Landroid/accounts/Account;",
             parameters = listOf("Ljava/lang/String;")
-        ).method.addInstructions(
+        ).method
+        if (AccessFlags.STATIC.isSet(accountMethod.accessFlags)) {
+            throw PatchException(
+                "microG support anchor failed: ax/mg/a->a is unexpectedly static."
+            )
+        }
+        val accountImpl = accountMethod.implementation
+            ?: throw PatchException(
+                "microG support anchor failed: ax/mg/a->a has no implementation."
+            )
+        // p0 (this) and p1 (name) are the last two registers; the
+        // inserted block needs v0/v1 as true locals, not aliases.
+        if (accountImpl.registerCount - 2 < 2) {
+            throw PatchException(
+                "microG support anchor failed: ax/mg/a->a lacks 2 scratch registers."
+            )
+        }
+        accountMethod.addInstructions(
             0,
             """
                 new-instance v0, Landroid/accounts/Account;
@@ -182,6 +263,18 @@ val microGSupportPatch = bytecodePatch(
                 invoke-direct {v0, p1, v1}, Landroid/accounts/Account;-><init>(Ljava/lang/String;Ljava/lang/String;)V
                 return-object v0
             """
+        )
+        val constructStart = accountMethod.getInstruction(0)
+        accountMethod.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static {p1}, Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z
+                move-result v0
+                if-eqz v0, :microg_account_construct
+                const/4 v0, 0x0
+                return-object v0
+            """,
+            ExternalLabel("microg_account_construct", constructStart)
         )
     }
 }
