@@ -18,14 +18,14 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.w3c.dom.Element
 
 private const val GMS_PACKAGE = "com.google.android.gms"
-private const val MICROG_PACKAGE = "app.revanced.android.gms"
+private const val MICROG_PACKAGE = "app.morphe.android.gms"
 private const val APP_PACKAGE = "com.alphainventor.filemanager"
 
 /**
  * SHA-1 of the developer certificate that signed stock File Manager
  * 3.8.7, the fingerprint registered for its Google OAuth client.
  * Re-extract on every version bump; do not carry it forward unchecked.
- * Uppercase: MicroG-RE 7.5.0+ compares this value case-sensitively,
+ * Uppercase: Morphe MicroG 7.5.0+ compares this value case-sensitively,
  * and a lowercase value made its consent prompt repeat after Allow
  * (on-device, Dec 24, 2026).
  */
@@ -33,9 +33,9 @@ private const val ORIGINAL_CERT_SHA1 = "CF2180DFCA52C2475D4309A6DEFC51CC563E3722
 
 /**
  * Internal resource step for "microG support": spoofing meta-data so
- * MicroG-RE presents this app to Google under its original package
+ * Morphe MicroG presents this app to Google under its original package
  * name and certificate, plus a package-visibility query so the app
- * can see MicroG-RE on Android 11+.
+ * can see Morphe MicroG on Android 11+.
  */
 private val microGManifestPatch = resourcePatch {
     execute {
@@ -95,15 +95,15 @@ private val microGManifestPatch = resourcePatch {
  * (issue #50, confirmed by logcat Dec 24, 2026). No bytecode change
  * fixes that: the check runs in the Play services process.
  *
- * This patch reroutes Play services calls to MicroG-RE by rewriting
+ * This patch reroutes Play services calls to Morphe MicroG by rewriting
  * the "com.google.android.gms" package string wherever the bundled
  * GMS client libraries load it, and declares the spoofed package
- * name/signature meta-data MicroG-RE reads to present the original
+ * name/signature meta-data Morphe MicroG reads to present the original
  * identity when requesting tokens. Service action strings are left
- * alone: MicroG-RE registers the same actions under its own package,
+ * alone: Morphe MicroG registers the same actions under its own package,
  * and the client libraries address intents by package plus action.
  *
- * Default off, deliberately: without MicroG-RE installed and signed
+ * Default off, deliberately: without Morphe MicroG installed and signed
  * in, the rerouted calls have nowhere to go and sign-in breaks
  * instead of merely failing at the Drive token step. Users who do
  * not use Drive gain nothing from it.
@@ -111,11 +111,11 @@ private val microGManifestPatch = resourcePatch {
 @Suppress("unused")
 val microGSupportPatch = bytecodePatch(
     name = "microG support",
-    description = "Routes Google Play services calls to MicroG-RE so Google Drive " +
-        "sign-in works in the re-signed build. Only enable this if MicroG-RE is " +
+    description = "Routes Google Play services calls to Morphe MicroG so Google Drive " +
+        "sign-in works in the re-signed build. Only enable this if Morphe MicroG is " +
         "installed and signed in to your Google account; without it, Google " +
         "sign-in will not work at all. If the consent screen repeats when " +
-        "adding another Drive account, force-quit MicroG-RE and try again.",
+        "adding another Drive account, force-quit Morphe MicroG and try again.",
     default = false
 ) {
     compatibleWith(COMPATIBILITY_FILE_MANAGER)
@@ -123,18 +123,18 @@ val microGSupportPatch = bytecodePatch(
 
     execute {
         // Package string, account-picker and auth-service actions, and
-        // the account type MicroG-RE registers its accounts under.
-        // Action strings carry the package as a prefix and MicroG-RE
+        // the account type Morphe MicroG registers its accounts under.
+        // Action strings carry the package as a prefix and Morphe MicroG
         // registers them under its own name, so they move too; the
         // first on-device test failed at the picker with the stock
-        // CHOOSE_ACCOUNT action unresolved in the MicroG-RE package.
+        // CHOOSE_ACCOUNT action unresolved in the Morphe MicroG package.
         val replacements = mapOf(
             GMS_PACKAGE to MICROG_PACKAGE,
             "$GMS_PACKAGE.common.account.CHOOSE_ACCOUNT" to
                 "$MICROG_PACKAGE.common.account.CHOOSE_ACCOUNT",
             "$GMS_PACKAGE.auth.service.START" to
                 "$MICROG_PACKAGE.auth.service.START",
-            "com.google" to "app.revanced"
+            "com.google" to "app.morphe"
         )
         // Counted per key: a key silently stopping matching (renamed
         // action, dropped library) must fail the patch, not ship a
@@ -209,9 +209,9 @@ val microGSupportPatch = bytecodePatch(
 
         // The Play services availability check (GooglePlayServicesUtil,
         // ax/md/g in 3.8.7) verifies the installed GMS package's version
-        // and signature; against MicroG-RE it reports unsupported and
+        // and signature; against Morphe MicroG it reports unsupported and
         // the app shows "won't run without Google Play services"
-        // (on-device, Dec 24, 2026). Report success instead: MicroG-RE
+        // (on-device, Dec 24, 2026). Report success instead: Morphe MicroG
         // being present is this patch's stated precondition.
         val availabilityMethod = Fingerprint(
             returnType = "I",
@@ -228,7 +228,7 @@ val microGSupportPatch = bytecodePatch(
         // The app resolves a picked account name by scanning
         // AccountManager.getAccountsByType (ax/mg/a in 3.8.7). Since
         // Android 8 the authenticator controls account visibility, and
-        // MicroG-RE grants it only after its first token, so the scan
+        // Morphe MicroG grants it only after its first token, so the scan
         // returns nothing and the app reports "Could not access
         // account information" before any token is requested
         // (on-device, Dec 24, 2026). Construct the Account directly
@@ -273,7 +273,7 @@ val microGSupportPatch = bytecodePatch(
             0,
             """
                 new-instance v0, Landroid/accounts/Account;
-                const-string/jumbo v1, "app.revanced"
+                const-string/jumbo v1, "app.morphe"
                 invoke-direct {v0, p1, v1}, Landroid/accounts/Account;-><init>(Ljava/lang/String;Ljava/lang/String;)V
                 return-object v0
             """
