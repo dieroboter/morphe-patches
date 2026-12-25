@@ -31,24 +31,33 @@ private val INIT_PROVIDERS = setOf(
 
 private fun Element.androidName() = getAttribute("android:name")
 
-/** Removes every element with the given tag whose android:name is in [names]; returns the count. */
-private fun removeNamed(document: Document, tag: String, names: Set<String>): Int {
+/**
+ * Removes the elements with the given tag whose android:name is in
+ * [names], asserting each expected name matched exactly once first: a
+ * count-only check would let a duplicate mask a renamed or dropped
+ * component, and removing before asserting would leave a failed anchor
+ * half-applied.
+ */
+private fun removeNamed(document: Document, tag: String, names: Set<String>) {
     val nodes = document.getElementsByTagName(tag)
     val dead = mutableListOf<Node>()
+    val counts = names.associateWith { 0 }.toMutableMap()
     for (i in 0 until nodes.length) {
         val element = nodes.item(i) as Element
-        if (element.androidName() in names) dead += element
+        val name = element.androidName()
+        if (name in names) {
+            dead += element
+            counts[name] = counts.getValue(name) + 1
+        }
     }
-    dead.forEach { it.parentNode?.removeChild(it) }
-    return dead.size
-}
-
-private fun expect(what: String, actual: Int, expected: Int) {
-    if (actual != expected) {
+    val wrong = counts.filterValues { it != 1 }
+    if (wrong.isNotEmpty()) {
         throw PatchException(
-            "Klondike manifest anchor failed: removed $actual $what (expected $expected)."
+            "Klondike manifest anchor failed: $tag counts $wrong " +
+                "(expected each of $names exactly once)."
         )
     }
+    dead.forEach { it.parentNode?.removeChild(it) }
 }
 
 /**
@@ -71,7 +80,7 @@ private fun expect(what: String, actual: Int, expected: Int) {
  * only consumer, DoodleBI, is disabled by the analytics patch, and the
  * FirebaseInitProvider removal stops auto-init).
  *
- * Every removal is counted and asserted, so a manifest that no longer
+ * Every removal asserts its exact name set first, so a manifest that no longer
  * matches the analyzed 6.0 shape fails the patch instead of silently
  * half-applying.
  */
@@ -115,11 +124,7 @@ val removeAdTrackingComponentsPatch = resourcePatch(
                 )
             }
             deadPermissions.forEach { it.parentNode?.removeChild(it) }
-            expect(
-                "init providers",
-                removeNamed(document, "provider", INIT_PROVIDERS),
-                INIT_PROVIDERS.size
-            )
+            removeNamed(document, "provider", INIT_PROVIDERS)
         }
     }
 }
