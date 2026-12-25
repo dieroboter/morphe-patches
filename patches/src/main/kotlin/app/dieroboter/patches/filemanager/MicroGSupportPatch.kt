@@ -186,17 +186,13 @@ val microGSupportPatch = bytecodePatch(
                     ) {
                         val register =
                             (instruction as OneRegisterInstruction).registerA
-                        // Keep the jumbo form: a plain const-string
-                        // cannot encode a string-table index past 65535.
-                        val opcode =
-                            if (instruction.opcode == Opcode.CONST_STRING_JUMBO) {
-                                "const-string/jumbo"
-                            } else {
-                                "const-string"
-                            }
+                        // Always jumbo: a plain const-string cannot
+                        // encode a string-table index past 65535, and a
+                        // replacement string new to the dex can land
+                        // past it even when the original did not.
                         method.replaceInstruction(
                             index,
-                            "$opcode v$register, \"$replacement\""
+                            "const-string/jumbo v$register, \"$replacement\""
                         )
                         replacedCounts[key] = replacedCounts.getValue(key) + 1
                     }
@@ -277,7 +273,7 @@ val microGSupportPatch = bytecodePatch(
             0,
             """
                 new-instance v0, Landroid/accounts/Account;
-                const-string v1, "app.revanced"
+                const-string/jumbo v1, "app.revanced"
                 invoke-direct {v0, p1, v1}, Landroid/accounts/Account;-><init>(Ljava/lang/String;Ljava/lang/String;)V
                 return-object v0
             """
