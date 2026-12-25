@@ -1,3 +1,11 @@
+## [1.7.0-dev.7](https://github.com/dieroboter/morphe-patches/compare/v1.7.0-dev.6...v1.7.0-dev.7) (2026-12-25)
+
+### Bug Fixes
+
+* assert draw invoke opcode in Flappy Bird tagDrawCall ([0073568](https://github.com/dieroboter/morphe-patches/commit/00735683384da58d7e30a0796c534d48ed717f04))
+* assert register encoding bound in File Manager microG support ([c0fb2fa](https://github.com/dieroboter/morphe-patches/commit/c0fb2fa6da46d9b0d7d27a614e05e8797b1b801a))
+* scan sdk-23 permissions in Geometry Dash Meltdown, Geometry Dash SubZero and Geometry Dash World strip patches ([0c5490e](https://github.com/dieroboter/morphe-patches/commit/0c5490ed28ba6b850249e615825f4510052817d4))
+
 ## [1.7.0-dev.6](https://github.com/dieroboter/morphe-patches/compare/v1.7.0-dev.5...v1.7.0-dev.6) (2026-12-25)
 
 ### Bug Fixes
