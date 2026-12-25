@@ -75,12 +75,22 @@ val removeAdsAndServicesPatch = bytecodePatch(
             val instrs = implementation!!.instructions
             for (i in refresh + 1 until instrs.size) {
                 val insn = instrs[i]
+                // A wide operand occupies its register and the next one,
+                // so a wide read/write based at v3 also touches v4.
+                val wide = insn.opcode.setsWideRegister() ||
+                    insn.opcode.name.contains("WIDE") ||
+                    insn.opcode.name.contains("LONG") ||
+                    insn.opcode.name.contains("DOUBLE")
+                fun withWideHigh(list: List<Int>) =
+                    if (wide) list + list.map { it + 1 } else list
                 // Most-specific first: Three extends Two extends One.
                 val regs = when (insn) {
-                    is ThreeRegisterInstruction ->
+                    is ThreeRegisterInstruction -> withWideHigh(
                         listOf(insn.registerA, insn.registerB, insn.registerC)
-                    is TwoRegisterInstruction -> listOf(insn.registerA, insn.registerB)
-                    is OneRegisterInstruction -> listOf(insn.registerA)
+                    )
+                    is TwoRegisterInstruction ->
+                        withWideHigh(listOf(insn.registerA, insn.registerB))
+                    is OneRegisterInstruction -> withWideHigh(listOf(insn.registerA))
                     is FiveRegisterInstruction -> listOf(
                         insn.registerC, insn.registerD, insn.registerE,
                         insn.registerF, insn.registerG,
@@ -89,11 +99,25 @@ val removeAdsAndServicesPatch = bytecodePatch(
                         (insn.startRegister until insn.startRegister + insn.registerCount).toList()
                     else -> emptyList()
                 }
-                val wideHigh = insn.opcode.setsWideRegister() &&
-                    (insn as? OneRegisterInstruction)?.registerA == 3
-                if (4 !in regs && !wideHigh) continue
+                if (4 !in regs) continue
+                // A read-modify-write (add-int v4, v4, .., iget v4, v4,
+                // a 2addr form) reads the clobbered value before writing,
+                // so it is not a clean overwrite killing v4.
+                val sources = when (insn) {
+                    is ThreeRegisterInstruction ->
+                        withWideHigh(listOf(insn.registerB, insn.registerC))
+                    is TwoRegisterInstruction -> withWideHigh(
+                        if (insn.opcode.name.endsWith("_2ADDR")) {
+                            listOf(insn.registerA, insn.registerB)
+                        } else {
+                            listOf(insn.registerB)
+                        }
+                    )
+                    else -> emptyList()
+                }
                 val writesFirst = insn.opcode.setsRegister() &&
-                    (insn as? OneRegisterInstruction)?.registerA == 4
+                    (insn as? OneRegisterInstruction)?.registerA == 4 &&
+                    4 !in sources
                 if (!writesFirst) {
                     throw PatchException(
                         "v4 is read after refreshDrawableState in GameActivity.b(); " +

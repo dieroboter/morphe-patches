@@ -8,6 +8,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.dieroboter.patches.shared.Constants.COMPATIBILITY_FLAPPY_BIRD
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
@@ -449,11 +450,19 @@ private fun hex(v: Int) = "0x" + v.toString(16)
  * five-register and range forms occur at the tagged draws.
  */
 private fun MutableMethod.tagDrawCall(index: Int, tagCall: String) {
-    // The tag call encodes p0 in 4 bits (v0..v15).
-    if (implementation!!.registerCount > 16) {
+    // The tag call encodes p0 in 4 bits (v0..v15). p0 is not the last
+    // parameter, so check its actual index, not registerCount: a method
+    // with registerCount 17 and one argument has p0 at v15, which fits.
+    if (AccessFlags.STATIC.isSet(accessFlags)) {
+        throw PatchException("Tagged draw host $definingClass->$name is static; p0 is not this")
+    }
+    val paramRegisters = parameterTypes.sumOf {
+        if (it.toString() == "J" || it.toString() == "D") 2 else 1
+    } + 1
+    if (implementation!!.registerCount - paramRegisters > 15) {
         throw PatchException(
-            "Tagged draw host $definingClass->$name registerCount " +
-                "${implementation!!.registerCount} exceeds 4-bit register encoding"
+            "Tagged draw host $definingClass->$name p0 at v" +
+                "${implementation!!.registerCount - paramRegisters} exceeds 4-bit register encoding"
         )
     }
     val draw = getInstruction(index)
@@ -678,11 +687,16 @@ val highRefreshRatePatch = bytecodePatch(
                 it.opcode == Opcode.INVOKE_SUPER && it.refString()?.endsWith("->onCreate(Landroid/os/Bundle;)V") == true
             }
             // No scratch registers needed: both calls take only p0 / nothing.
-            // The p0 invoke encodes in 4 bits (v0..v15).
-            if (implementation!!.registerCount > 16) {
+            // The p0 invoke encodes in 4 bits (v0..v15); check p0's actual
+            // index (registerCount minus the parameter registers), since
+            // p0 is not the last parameter.
+            val paramRegisters = parameterTypes.sumOf {
+                if (it.toString() == "J" || it.toString() == "D") 2 else 1
+            } + if (AccessFlags.STATIC.isSet(accessFlags)) 0 else 1
+            if (implementation!!.registerCount - paramRegisters > 15) {
                 throw PatchException(
-                    "GameActivity.onCreate registerCount " +
-                        "${implementation!!.registerCount} exceeds 4-bit register encoding"
+                    "GameActivity.onCreate p0 at v" +
+                        "${implementation!!.registerCount - paramRegisters} exceeds 4-bit register encoding"
                 )
             }
             addInstructions(
