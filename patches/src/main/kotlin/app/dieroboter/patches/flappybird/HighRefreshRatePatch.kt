@@ -347,6 +347,8 @@ private val GROUND_Y = """
 """
 
 // The bird's next physics step, run on copies of its fields (same rules as its update method).
+// The rotation lower clamp uses cmpl-float so a NaN rotation (cmpl returns
+// -1) falls into the clamp instead of passing through unclamped.
 private val BIRD_TAG = """
     const/high16 v0, 0x3f800000
     sput v0, $C->fbxTagged:F
@@ -406,7 +408,7 @@ private val BIRD_TAG = """
     iget v6, p0, $BIRD_CLASS->q:F
     add-float v7, v6, v2
     const/high16 v1, -0x3e600000
-    cmpg-float v3, v7, v1
+    cmpl-float v3, v7, v1
     if-gez v3, :r_lo
     move v7, v1
     :r_lo

@@ -69,14 +69,24 @@ val modernizeResourcesPatch = resourcePatch(
             usesSdk.setAttribute("android:minSdkVersion", "14")
             usesSdk.setAttribute("android:targetSdkVersion", "34")
 
-            // Remove the two ad-era permissions.
-            val permissions = document.getElementsByTagName("uses-permission")
-            val toRemove = (0 until permissions.length)
-                .map { permissions.item(it) as Element }
-                .filter {
-                    it.getAttribute("android:name") in
-                        setOf("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE")
-                }
+            // Remove the two ad-era permissions, under either tag form.
+            // Both must be present in stock; a missing one means the
+            // manifest shape changed and removal would silently no-op.
+            val deadPermissions = setOf(
+                "android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE",
+            )
+            val toRemove = listOf("uses-permission", "uses-permission-sdk-23").flatMap { tag ->
+                val permissions = document.getElementsByTagName(tag)
+                (0 until permissions.length)
+                    .map { permissions.item(it) as Element }
+                    .filter { it.getAttribute("android:name") in deadPermissions }
+            }
+            val removedNames = toRemove.map { it.getAttribute("android:name") }.toSet()
+            if (removedNames != deadPermissions) {
+                throw PatchException(
+                    "Expected permissions $deadPermissions in the manifest, found $removedNames"
+                )
+            }
             toRemove.forEach { it.parentNode?.removeChild(it) }
 
             val application = document.getElementsByTagName("application").item(0) as Element
@@ -103,7 +113,17 @@ val modernizeResourcesPatch = resourcePatch(
             val splashChildren = (0 until splash.childNodes.length).map { splash.childNodes.item(it) }
             val launcherFilter = splashChildren.firstOrNull { it.nodeName == "intent-filter" }
                 ?: throw PatchException("SplashScreen has no intent-filter to move")
+            // The game activity must exist to receive the launcher filter
+            // and the AdActivity must exist to be removed; either missing
+            // means the manifest shape changed.
+            listOf("com.dotgears.GameActivity", "com.google.ads.AdActivity").forEach { name ->
+                val count = activityList.count { it.getAttribute("android:name") == name }
+                if (count != 1) {
+                    throw PatchException("Expected one $name activity in the manifest, found $count")
+                }
+            }
 
+            var launcherMoved = false
             activityList.forEach { activity ->
                 when (activity.getAttribute("android:name")) {
                     "com.dotgears.flappy.SplashScreen", "com.google.ads.AdActivity" ->
@@ -121,8 +141,12 @@ val modernizeResourcesPatch = resourcePatch(
                         // into this app. The port's shortEdges mode is set at
                         // runtime by the onCreate window block instead.
                         activity.appendChild(launcherFilter.cloneNode(true))
+                        launcherMoved = true
                     }
                 }
+            }
+            if (!launcherMoved) {
+                throw PatchException("Launcher intent-filter was not moved to GameActivity")
             }
         }
 

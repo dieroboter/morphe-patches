@@ -85,7 +85,18 @@ private fun MutableMethod.replaceConst16WithField(literal: Int, fieldRef: String
  * read after the site. Re-searches after each replacement because the
  * inserted instruction shifts later indices.
  */
+/** The sget/sub-int pair encodes [scratch] in 4 bits and needs it to exist. */
+private fun MutableMethod.requireScratch(scratch: Int) {
+    if (scratch > 15 || scratch >= implementation!!.registerCount) {
+        throw PatchException(
+            "Scratch register v$scratch out of range in $definingClass->$name " +
+                "(registerCount ${implementation!!.registerCount})"
+        )
+    }
+}
+
 private fun MutableMethod.replaceRsubWithField(literal: Int, fieldRef: String, scratch: Int, count: Int = 1) {
+    requireScratch(scratch)
     // Exact count, like the sibling helpers: an extra match left behind
     // would silently keep the stock literal in one spot.
     val found = literalIndices(literal, Opcode.RSUB_INT).size
@@ -112,6 +123,7 @@ private fun MutableMethod.replaceRsubWithField(literal: Int, fieldRef: String, s
  * [replaceRsubWithField]): sget vS, fieldRef; add-int vA, vS, vB.
  */
 private fun MutableMethod.replaceAddLit16WithField(literal: Int, fieldRef: String, scratch: Int) {
+    requireScratch(scratch)
     val index = requireLiteralIndices(literal, Opcode.ADD_INT_LIT16).single()
     val insn = getInstruction<TwoRegisterInstruction>(index)
     if (scratch == insn.registerB) {
@@ -146,6 +158,17 @@ private fun MutableMethod.replacePipeSetupWithFlags(fieldRef: String, span: Int)
             instrs[i].refString() == fieldRef &&
             instrs[i + span - 1].refString() == "Lcom/dotgears/f;->a(II)V"
     } ?: throw PatchException("Pipe setup span not found in $definingClass->$name")
+    // The replacement writes through v0 (the f instance live at the span
+    // head) and v1 as scratch; v1 must be a local in this method's layout.
+    val head = instrs[start]
+    val paramRegisters = parameterTypes.sumOf {
+        if (it.toString() == "J" || it.toString() == "D") 2 else 1
+    } + if (AccessFlags.STATIC.isSet(accessFlags)) 0 else 1
+    if (head.opcode != Opcode.IGET_OBJECT ||
+        implementation!!.registerCount - paramRegisters <= 1
+    ) {
+        throw PatchException("Unexpected pipe setup register layout in $definingClass->$name")
+    }
     removeInstructions(start, span)
     addInstructions(
         start,
@@ -537,6 +560,13 @@ val widescreenPatch = bytecodePatch(
             } + 1
             if (implementation!!.registerCount - paramRegisters < 3) {
                 throw PatchException("GameActivity.onCreate has insufficient local scratch registers")
+            }
+            // The window block encodes p0 in 4 bits; p0 is the first
+            // parameter register.
+            if (AccessFlags.STATIC.isSet(accessFlags) ||
+                implementation!!.registerCount - paramRegisters > 15
+            ) {
+                throw PatchException("Unexpected GameActivity.onCreate register layout")
             }
             val superCall = requireFirstIndex {
                 it.opcode == Opcode.INVOKE_SUPER &&

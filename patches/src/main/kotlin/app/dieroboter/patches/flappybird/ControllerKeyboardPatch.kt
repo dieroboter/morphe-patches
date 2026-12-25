@@ -74,9 +74,11 @@ private val PRESS = """
     move-result v7
     invoke-virtual {v3}, Landroid/view/View;->getWidth()I
     move-result v8
+    if-lez v8, :none
     int-to-float v8, v8
     invoke-virtual {v3}, Landroid/view/View;->getHeight()I
     move-result v9
+    if-lez v9, :none
     int-to-float v9, v9
     sub-float/2addr v5, v4
     const/4 v10, 0x0

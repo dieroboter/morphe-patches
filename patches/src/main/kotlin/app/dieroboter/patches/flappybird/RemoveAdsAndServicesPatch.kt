@@ -115,8 +115,12 @@ val removeAdsAndServicesPatch = bytecodePatch(
                     )
                     else -> emptyList()
                 }
-                val writesFirst = insn.opcode.setsRegister() &&
-                    (insn as? OneRegisterInstruction)?.registerA == 4 &&
+                // A wide write based at v3 (or v4) also overwrites v4 as
+                // its high half; dexlib2 marks those setsWideRegister,
+                // not setsRegister.
+                val regA = (insn as? OneRegisterInstruction)?.registerA
+                val writesFirst = ((insn.opcode.setsRegister() && regA == 4) ||
+                    (insn.opcode.setsWideRegister() && (regA == 4 || regA == 3))) &&
                     4 !in sources
                 if (!writesFirst) {
                     throw PatchException(
