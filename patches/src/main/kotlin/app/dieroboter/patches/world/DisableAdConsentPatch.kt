@@ -195,11 +195,18 @@ val disableAdConsentPatch = bytecodePatch(
             (insn.opcode.setsRegister() && regA == argRegister) ||
                 (insn.opcode.setsWideRegister() && regA != null && regA + 1 == argRegister)
         } ?: throw PatchException("No instruction writing argument register for setEnabled(Z) in setupGAM")
-        // A branch target between the literal load and the call is a
-        // merge point: control could reach the call without executing
-        // the load the anchor check verified. In 2.2.148 the const and
-        // call are adjacent (indices 9 and 10) with no such target.
-        if (branchTargets.any { (_, target) ->
+        // A branch target or exception handler between the literal
+        // load and the call is a merge point: control could reach the
+        // call without executing the load the anchor check verified.
+        // In 2.2.148 the const and call are adjacent (indices 9 and
+        // 10) with no such target.
+        val handlerMerges = method.implementation!!.tryBlocks.any { tryBlock ->
+            val block = tryBlock as? BuilderTryBlock ?: return@any false
+            block.exceptionHandlers.any { handler ->
+                handler.handler.location.index in constIndex + 1..setEnabledIndex
+            }
+        }
+        if (handlerMerges || branchTargets.any { (_, target) ->
                 target in constIndex + 1..setEnabledIndex
             }
         ) {
