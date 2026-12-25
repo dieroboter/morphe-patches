@@ -1,3 +1,13 @@
+## [1.7.0-dev.6](https://github.com/dieroboter/morphe-patches/compare/v1.7.0-dev.5...v1.7.0-dev.6) (2026-12-25)
+
+### Bug Fixes
+
+* assert removals in WiFi FTP Server strip and menu patches ([0fa32ce](https://github.com/dieroboter/morphe-patches/commit/0fa32cee5febd927d8ce41254e926d806c71a3b6))
+* delete subscribe item by DOM in MediaInfo menu patch ([98af63d](https://github.com/dieroboter/morphe-patches/commit/98af63d93dd7c4b219ac3e6c89791c210fed17a7))
+* guard refresh rate field and harden Flappy Bird patch anchors ([4ed2eca](https://github.com/dieroboter/morphe-patches/commit/4ed2ecac245ec924ec394c6bda031543b81d7770))
+* harden consent and strip anchors in Geometry Dash Meltdown, Geometry Dash SubZero and Geometry Dash World ([8d63867](https://github.com/dieroboter/morphe-patches/commit/8d63867f1767bdb639dde5925f1123a06b39cdce))
+* harden File Manager microG support and hide premium anchors ([c3e7995](https://github.com/dieroboter/morphe-patches/commit/c3e799502933b498c2c10c6b485579ec124e50e7))
+
 ## [1.7.0-dev.5](https://github.com/dieroboter/morphe-patches/compare/v1.7.0-dev.4...v1.7.0-dev.5) (2026-12-24)
 
 ### Bug Fixes
