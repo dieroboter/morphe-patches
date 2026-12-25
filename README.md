@@ -15,7 +15,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 ## Patches list
 
 <!-- PATCHES_START -->
-> **[v1.7.0](https://github.com/dieroboter/morphe-patches/releases/tag/v1.7.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;50 patches total
+> **[v1.8.0-dev.1](https://github.com/dieroboter/morphe-patches/releases/tag/v1.8.0-dev.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;51 patches total
 <details>
 <summary>File Manager&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
 <br>
@@ -36,7 +36,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 </details>
 
 <details>
-<summary>Flappy Bird&nbsp;&nbsp;•&nbsp;&nbsp;9 patches</summary>
+<summary>Flappy Bird&nbsp;&nbsp;•&nbsp;&nbsp;10 patches</summary>
 <br>
 
 **Supported versions:**
@@ -55,6 +55,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 | [Modern audio behavior](#modern-audio-behavior) | Tags the sound effects as game audio and plays them at 40% while another app is playing media. |  |
 | [Modernize manifest and resources](#modernize-manifest-and-resources) | Makes the game activity the launcher and removes the splash screen and AdMob activity, drops the INTERNET and ACCESS_NETWORK_STATE permissions, raises the SDK levels to the port's min 14 / target 34 (current Android refuses to install the stock target 15), adds an adaptive launcher icon, removes the dead Google sign-in resources, and replaces the sound effects with re-encoded versions. |  |
 | [Remove ads and Google services hooks](#remove-ads-and-google-services-hooks) | Hides the AdMob banner and removes the ad request so no ad is ever loaded, disconnects the Google Play Games activity hook, and removes the port-removed tap-zone handler and scene trigger tied to the old services UI. |  |
+| [iOS graphics](#ios-graphics) | Replaces the sprite atlas and legacy launcher icons with the iOS build's graphics. The adaptive icon is kept as is. |  |
 
 </details>
 

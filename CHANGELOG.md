@@ -1,3 +1,9 @@
+## [1.8.0-dev.1](https://github.com/dieroboter/morphe-patches/compare/v1.7.0...v1.8.0-dev.1) (2026-12-25)
+
+### New Features
+
+* iOS graphics patch for Flappy Bird ([c90b093](https://github.com/dieroboter/morphe-patches/commit/c90b093103feb1bb00b2be2ff5eb0462ece1207c))
+
 ## [1.7.0](https://github.com/dieroboter/morphe-patches/compare/v1.6.6...v1.7.0) (2026-12-25)
 
 ### Bug Fixes
