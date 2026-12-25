@@ -19,6 +19,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
@@ -786,9 +788,85 @@ val widescreenPatch = bytecodePatch(
             helper.addInstructions(0, SETUP_BLOCK)
         }
         EInitFingerprint.method.apply {
+            val paramRegisters = parameterTypes.sumOf {
+                if (it.toString() == "J" || it.toString() == "D") 2 else 1
+            } + 1
+            val locals = implementation!!.registerCount - paramRegisters
+            if (AccessFlags.STATIC.isSet(accessFlags) ||
+                implementation!!.registerCount - paramRegisters > 15 || locals <= 2
+            ) {
+                throw PatchException("Unexpected e init register layout")
+            }
+            // v0 and v2 are scratch for the inserted constants; each
+            // must be dead at its clobber point (first later mention a
+            // clean overwrite, read-modify-write and wide reads based
+            // one below count as reads).
+            fun requireDead(register: Int, from: Int) {
+                val instrs = implementation!!.instructions
+                for (i in from until instrs.size) {
+                    val insn = instrs[i]
+                    val wide = insn.opcode.setsWideRegister() ||
+                        insn.opcode.name.contains("WIDE") ||
+                        insn.opcode.name.contains("LONG") ||
+                        insn.opcode.name.contains("DOUBLE")
+                    fun withWideHigh(list: List<Int>) =
+                        if (wide) list + list.map { it + 1 } else list
+                    val regs = when (insn) {
+                        is ThreeRegisterInstruction -> withWideHigh(
+                            listOf(insn.registerA, insn.registerB, insn.registerC)
+                        )
+                        is TwoRegisterInstruction ->
+                            withWideHigh(listOf(insn.registerA, insn.registerB))
+                        is OneRegisterInstruction -> withWideHigh(listOf(insn.registerA))
+                        is FiveRegisterInstruction -> listOf(
+                            insn.registerC, insn.registerD, insn.registerE,
+                            insn.registerF, insn.registerG,
+                        ).take(insn.registerCount)
+                        is RegisterRangeInstruction ->
+                            (insn.startRegister until
+                                insn.startRegister + insn.registerCount).toList()
+                        else -> emptyList()
+                    }
+                    if (register !in regs) continue
+                    val sources = when (insn) {
+                        is ThreeRegisterInstruction ->
+                            withWideHigh(listOf(insn.registerB, insn.registerC))
+                        is TwoRegisterInstruction -> withWideHigh(
+                            if (insn.opcode.name.endsWith("_2ADDR")) {
+                                listOf(insn.registerA, insn.registerB)
+                            } else {
+                                listOf(insn.registerB)
+                            }
+                        )
+                        else -> emptyList()
+                    }
+                    val regA = (insn as? OneRegisterInstruction)?.registerA
+                    val writesFirst =
+                        ((insn.opcode.setsRegister() && regA == register) ||
+                            (insn.opcode.setsWideRegister() &&
+                                (regA == register || regA == register - 1))) &&
+                            register !in sources
+                    if (!writesFirst) {
+                        throw PatchException(
+                            "Scratch v$register is live in e init"
+                        )
+                    }
+                    return
+                }
+            }
             val iput = requireFirstIndex {
                 it.opcode == Opcode.IPUT && it.refString() == "Lcom/dotgears/flappy/e;->f:I"
             }
+            val call = requireFirstIndex { it.refString() == "Lcom/dotgears/g;->c(II)V" }
+            val callInsn = implementation!!.instructions[call]
+            if (callInsn.opcode != Opcode.INVOKE_VIRTUAL ||
+                callInsn !is FiveRegisterInstruction || callInsn.registerCount != 3 ||
+                callInsn.registerC > 15 || callInsn.registerD > 15
+            ) {
+                throw PatchException("Unexpected g.c(II) call shape in e init")
+            }
+            requireDead(0, iput + 1)
+            requireDead(2, call + 1)
             replaceInstruction(iput, "const/4 v0, 0x1")
             addInstructions(
                 iput + 1,
@@ -797,9 +875,15 @@ val widescreenPatch = bytecodePatch(
                 invoke-static {}, Lcom/dotgears/flappy/e;->flappyPortSetup()V
                 """,
             )
-            val call = requireFirstIndex { it.refString() == "Lcom/dotgears/g;->c(II)V" }
-            replaceInstruction(call, "const/4 v2, 0x0")
-            addInstructions(call + 1, "invoke-virtual {v0, v1, v2}, Lcom/dotgears/g;->c(II)V")
+            // The two inserted instructions shifted the call by two;
+            // receiver and first argument come from the matched call,
+            // not hardcoded registers.
+            replaceInstruction(call + 2, "const/4 v2, 0x0")
+            addInstructions(
+                call + 3,
+                "invoke-virtual {v${callInsn.registerC}, v${callInsn.registerD}, v2}, " +
+                    "Lcom/dotgears/g;->c(II)V",
+            )
         }
 
         // e draw helper: center-anchored offset (H/2 - 126).

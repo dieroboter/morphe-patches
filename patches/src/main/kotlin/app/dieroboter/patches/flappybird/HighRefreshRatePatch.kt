@@ -82,7 +82,11 @@ private fun recordMethod(nParams: Int, rotated: Boolean): String = buildString {
 // Float versions of the two emitters, used to redraw a recorded slot.
 private val EMIT9 = """
     sget-object v0, $C->a:[Lorg/andengine/c/d/a;
+    if-eqz v0, :done
     sget v1, $C->c:I
+    if-ltz v1, :done
+    array-length v9, v0
+    if-ge v1, v9, :done
     aget-object v0, v0, v1
     move/from16 v1, p0
     move/from16 v2, p1
@@ -100,13 +104,18 @@ private val EMIT9 = """
     sget v1, $C->c:I
     add-int/lit8 v1, v1, 0x1
     sput v1, $C->c:I
+    :done
     return-void
 """
 
 private val EMIT10 = buildString {
     // Corners rotated about the centre (same math as the stock emitter), as offsets from (x1, y1).
     appendLine("sget-object v1, $C->a:[Lorg/andengine/c/d/a;")
+    appendLine("if-eqz v1, :done")
     appendLine("sget v2, $C->c:I")
+    appendLine("if-ltz v2, :done")
+    appendLine("array-length v0, v1")
+    appendLine("if-ge v2, v0, :done")
     appendLine("aget-object v1, v1, v2")
     appendLine("add-float v8, p0, p2")
     appendLine("const/high16 v7, 0x3f000000")
@@ -135,6 +144,7 @@ private val EMIT10 = buildString {
     appendLine("sget v0, $C->c:I")
     appendLine("add-int/lit8 v0, v0, 0x1")
     appendLine("sput v0, $C->c:I")
+    appendLine(":done")
     appendLine("return-void")
 }
 
@@ -148,14 +158,30 @@ private val PREDICT = buildString {
     appendLine("sget-object v3, $C->fbxPrev:[F")
     appendLine("sget v1, $C->fbxCurN:I")
     appendLine("sget v8, $C->fbxPrevN:I")
-    // The emitters index the pool by slot; never trust a count past it,
-    // even though END already clamps (defense if state is ever stale).
+    // The emitters index the pool by slot; never trust a count past
+    // the pool or either record buffer, even though END and BEGIN
+    // already clamp (defense if state is ever stale). No pool, no
+    // redraw: the emitters would dereference it per slot. v6 is free
+    // here; the loop reuses it as tmp.
     appendLine("sget-object v6, $C->a:[Lorg/andengine/c/d/a;")
-    appendLine("if-eqz v6, :pool_ok")
+    appendLine("if-nez v6, :have_pool")
+    appendLine("return-void")
+    appendLine(":have_pool")
     appendLine("array-length v6, v6")
     appendLine("if-le v1, v6, :pool_ok")
     appendLine("move v1, v6")
     appendLine(":pool_ok")
+    appendLine("array-length v6, v2")
+    appendLine("div-int/lit8 v6, v6, 0xf")
+    appendLine("if-le v1, v6, :cur_ok")
+    appendLine("move v1, v6")
+    appendLine(":cur_ok")
+    appendLine("if-eqz v3, :prev_ok")
+    appendLine("array-length v6, v3")
+    appendLine("div-int/lit8 v6, v6, 0xf")
+    appendLine("if-le v8, v6, :prev_ok")
+    appendLine("move v8, v6")
+    appendLine(":prev_ok")
     appendLine("const/4 v0, 0x0")
     appendLine("sput v0, $C->c:I")
     appendLine(":loop")
@@ -199,6 +225,11 @@ private val PREDICT = buildString {
 // Real time -> number of fixed 60 Hz logic steps to run this frame.
 private val TICK = """
     sget v0, $C->fbxAcc:F
+    const/4 v3, 0x0
+    cmpl-float v2, v0, v3
+    if-gez v2, :acc_ok
+    const/4 v0, 0x0
+    :acc_ok
     move v1, p0
     const/4 v3, 0x0
     cmpl-float v2, v1, v3
@@ -228,31 +259,41 @@ private val TICK = """
     return v3
 """
 
-// Before a logic step: current record becomes previous (buffers sized from the sprite pool).
+// Before a logic step: current record becomes previous (buffers sized
+// from the sprite pool). Buffer references are kept in locals across the
+// swap instead of re-reading the statics, so a UI-thread fbxReset
+// nulling them mid-swap cannot put null or a mismatched size into the
+// count clamp; fbxPrevN is clamped against the buffer it now indexes
+// (the old fbxCur, in v0) and against going negative.
 private val BEGIN = """
     sget-object v0, $C->fbxCur:[F
-    if-nez v0, :swap
+    if-nez v0, :have_cur
     sget-object v0, $C->a:[Lorg/andengine/c/d/a;
+    if-nez v0, :alloc
+    return-void
+    :alloc
     array-length v0, v0
     mul-int/lit8 v0, v0, ${hex(N)}
-    new-array v1, v0, [F
-    sput-object v1, $C->fbxCur:[F
-    new-array v1, v0, [F
+    new-array v0, v0, [F
+    sput-object v0, $C->fbxCur:[F
+    array-length v1, v0
+    new-array v1, v1, [F
     sput-object v1, $C->fbxPrev:[F
-    :swap
-    sget-object v0, $C->fbxCur:[F
+    :have_cur
     sget-object v1, $C->fbxPrev:[F
     sput-object v0, $C->fbxPrev:[F
     sput-object v1, $C->fbxCur:[F
-    sget v0, $C->fbxCurN:I
-    sput v0, $C->fbxPrevN:I
-    sget-object v1, $C->fbxCur:[F
-    if-eqz v1, :clamped
-    array-length v1, v1
-    div-int/lit8 v1, v1, 0xf
-    if-le v0, v1, :clamped
+    sget v1, $C->fbxCurN:I
+    if-gez v1, :nonneg
+    const/4 v1, 0x0
+    :nonneg
+    if-eqz v0, :store
+    array-length v0, v0
+    div-int/lit8 v0, v0, 0xf
+    if-le v1, v0, :store
+    move v1, v0
+    :store
     sput v1, $C->fbxPrevN:I
-    :clamped
     return-void
 """
 
@@ -378,7 +419,10 @@ private val GROUND_Y = """
 
 // The bird's next physics step, run on copies of its fields (same rules as its update method).
 // The rotation lower clamp uses cmpl-float so a NaN rotation (cmpl returns
-// -1) falls into the clamp instead of passing through unclamped.
+// -1) falls into the clamp instead of passing through unclamped. The
+// velocity cap uses cmpg-float first (NaN returns +1, like over-cap),
+// then cmpl-float to tell NaN (not > cap) from a real over-cap value:
+// NaN velocity becomes 0, over-cap clamps to the cap.
 private val BIRD_TAG = """
     const/high16 v0, 0x3f800000
     sput v0, $C->fbxTagged:F
@@ -417,8 +461,13 @@ private val BIRD_TAG = """
     :no_tap
     add-float/2addr v0, v1
     const/high16 v1, 0x41000000
-    cmpl-float v3, v0, v1
+    cmpg-float v3, v0, v1
     if-lez v3, :t_ok
+    cmpl-float v3, v0, v1
+    if-gtz v3, :t_cap
+    const/4 v0, 0x0
+    goto :t_ok
+    :t_cap
     move v0, v1
     :t_ok
     iget v4, p0, $BIRD_CLASS->c:I

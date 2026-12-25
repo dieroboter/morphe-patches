@@ -141,8 +141,8 @@ val removeAdsAndServicesPatch = bytecodePatch(
                     else -> emptyList()
                 }
                 // A wide write based at v3 (or v4) also overwrites v4 as
-                // its high half; dexlib2 marks those setsWideRegister,
-                // not setsRegister.
+                // its high half. dexlib2 wide opcodes set both
+                // setsRegister and setsWideRegister, so check both.
                 val regA = (insn as? OneRegisterInstruction)?.registerA
                 val writesFirst = ((insn.opcode.setsRegister() && regA == 4) ||
                     (insn.opcode.setsWideRegister() && (regA == 4 || regA == 3))) &&
@@ -218,7 +218,113 @@ val removeAdsAndServicesPatch = bytecodePatch(
                 throw PatchException("Unexpected visibility constant in com.dotgears.b.run()")
             }
             val register = (constInsn as OneRegisterInstruction).registerA
-            replaceInstruction(constIndex, "const/4 v$register, 0x4")
+            // Replace the call in place with the new constant and
+            // re-insert the invoke after it, so branch labels targeting
+            // the call land on the constant instead of bypassing it.
+            // That clobbers the argument register, so it must be dead
+            // after the call: first later mention a clean overwrite
+            // (read-modify-write and wide reads based one below count
+            // as reads), and no control flow may reach the call
+            // without passing the constant span.
+            val instrs = implementation!!.instructions
+            var killIndex: Int? = null
+            for (i in call + 1 until instrs.size) {
+                val insn = instrs[i]
+                val wide = insn.opcode.setsWideRegister() ||
+                    insn.opcode.name.contains("WIDE") ||
+                    insn.opcode.name.contains("LONG") ||
+                    insn.opcode.name.contains("DOUBLE")
+                fun withWideHigh(list: List<Int>) =
+                    if (wide) list + list.map { it + 1 } else list
+                val regs = when (insn) {
+                    is ThreeRegisterInstruction -> withWideHigh(
+                        listOf(insn.registerA, insn.registerB, insn.registerC)
+                    )
+                    is TwoRegisterInstruction ->
+                        withWideHigh(listOf(insn.registerA, insn.registerB))
+                    is OneRegisterInstruction -> withWideHigh(listOf(insn.registerA))
+                    is FiveRegisterInstruction -> listOf(
+                        insn.registerC, insn.registerD, insn.registerE,
+                        insn.registerF, insn.registerG,
+                    ).take(insn.registerCount)
+                    is RegisterRangeInstruction ->
+                        (insn.startRegister until insn.startRegister + insn.registerCount).toList()
+                    else -> emptyList()
+                }
+                if (register !in regs) continue
+                val sources = when (insn) {
+                    is ThreeRegisterInstruction ->
+                        withWideHigh(listOf(insn.registerB, insn.registerC))
+                    is TwoRegisterInstruction -> withWideHigh(
+                        if (insn.opcode.name.endsWith("_2ADDR")) {
+                            listOf(insn.registerA, insn.registerB)
+                        } else {
+                            listOf(insn.registerB)
+                        }
+                    )
+                    else -> emptyList()
+                }
+                val regA = (insn as? OneRegisterInstruction)?.registerA
+                val writesFirst = ((insn.opcode.setsRegister() && regA == register) ||
+                    (insn.opcode.setsWideRegister() &&
+                        (regA == register || regA == register - 1))) &&
+                    register !in sources
+                if (!writesFirst) {
+                    throw PatchException(
+                        "Visibility register is read after setVisibility " +
+                            "in com.dotgears.b.run()"
+                    )
+                }
+                killIndex = i
+                break
+            }
+            val effectiveEnd = killIndex ?: instrs.lastIndex
+            val branchEdges = mutableListOf<Pair<Int, Int>>()
+            instrs.forEachIndexed { index, insn ->
+                if (insn is BuilderOffsetInstruction) {
+                    val target = insn.target.location.instruction
+                    if (target is BuilderSwitchPayload) {
+                        target.switchElements.forEach { element ->
+                            branchEdges += index to element.target.location.index
+                        }
+                    } else if (insn.opcode != Opcode.FILL_ARRAY_DATA) {
+                        branchEdges += index to insn.target.location.index
+                    }
+                }
+            }
+            // Edges into the span from outside it reach the call
+            // without the constant; edges out of the liveness span
+            // escape the scan verdict, as in GameActivity.b() above.
+            val merged = branchEdges.any { (from, target) ->
+                (from !in constIndex + 1..call &&
+                    target in constIndex + 1..call) ||
+                    (from in call..effectiveEnd &&
+                        target != call && target !in call + 1..effectiveEnd)
+            }
+            val handlerMerges = implementation!!.tryBlocks.any { block ->
+                val start = block.start.location.index
+                val end = block.end.location.index
+                ((start <= constIndex || end > call + 1) &&
+                    block.exceptionHandlers.any { handler ->
+                        handler.handler.location.index in constIndex + 1..call
+                    }) ||
+                    (start <= effectiveEnd && end > call &&
+                        block.exceptionHandlers.any { handler ->
+                            handler.handler.location.index !in call + 1..effectiveEnd
+                        })
+            }
+            if (merged || handlerMerges) {
+                throw PatchException(
+                    "Control flow around setVisibility in com.dotgears.b.run() " +
+                        "makes the visibility rewrite untrustworthy"
+                )
+            }
+            replaceInstruction(call, "const/4 v$register, 0x4")
+            addInstructions(
+                call + 1,
+                "invoke-virtual {v${callInsn.registerC}, v$register}, " +
+                    "Lcom/google/ads/AdView;->setVisibility(I)V",
+            )
         }
 
         // Disconnect the Google Play Games hookup in onStart.
