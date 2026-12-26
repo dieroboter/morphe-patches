@@ -1,5 +1,6 @@
 package app.dieroboter.patches.wififtpserver
 
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
 import app.dieroboter.patches.shared.Constants.COMPATIBILITY_WIFI_FTP_SERVER
 import org.w3c.dom.Element
@@ -87,16 +88,20 @@ val materialYouIconPatch = resourcePatch(
     execute {
         document("res/values/colors.xml").use { document ->
             // Update in place if a future build already defines the color;
-            // appending a duplicate would fail resource encoding.
+            // appending a duplicate would fail resource encoding. Update
+            // every existing entry, so a duplicate cannot leave a stale
+            // value winning.
             val colors = document.getElementsByTagName("color")
             val existing = (0 until colors.length)
                 .map { colors.item(it) as Element }
-                .firstOrNull { it.getAttribute("name") == "ic_launcher_background" }
-            val color = existing ?: document.createElement("color").also {
-                it.setAttribute("name", "ic_launcher_background")
-                document.documentElement.appendChild(it)
+                .filter { it.getAttribute("name") == "ic_launcher_background" }
+            val targets = existing.ifEmpty {
+                listOf(document.createElement("color").also {
+                    it.setAttribute("name", "ic_launcher_background")
+                    document.documentElement.appendChild(it)
+                })
             }
-            color.textContent = ICON_BLUE
+            targets.forEach { it.textContent = ICON_BLUE }
         }
 
         fun writeResource(path: String, content: String) {
@@ -112,7 +117,11 @@ val materialYouIconPatch = resourcePatch(
         document("AndroidManifest.xml").use { document ->
             val application = document
                 .getElementsByTagName("application")
-                .item(0) as Element
+                .item(0) as? Element
+                ?: throw PatchException(
+                    "WiFi FTP Server anchor failed: no application element " +
+                        "in AndroidManifest.xml."
+                )
             application.setAttribute("android:icon", "@drawable/ic_launcher")
             application.setAttribute("android:roundIcon", "@drawable/ic_launcher")
         }
