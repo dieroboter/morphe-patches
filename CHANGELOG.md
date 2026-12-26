@@ -1,3 +1,11 @@
+## [1.8.0-dev.16](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.15...v1.8.0-dev.16) (2026-12-26)
+
+### Bug Fixes
+
+* assert before mutating manifest in Solitaire ([47ca189](https://github.com/dieroboter/morphe-patches/commit/47ca189b2c955a257f1360a543e0c4e7be90f5da))
+* assert before mutating manifest in WiFi FTP Server ([fdeaf00](https://github.com/dieroboter/morphe-patches/commit/fdeaf0087926a4f24a6dacc3e034c079ba2c4944))
+* deletion and liveness guards in Flappy Bird patches ([1b52f84](https://github.com/dieroboter/morphe-patches/commit/1b52f848b6d114f7b4a1dfd9a3113e6ad9bbe3e4))
+
 ## [1.8.0-dev.15](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.14...v1.8.0-dev.15) (2026-12-26)
 
 ### Bug Fixes
