@@ -819,13 +819,18 @@ val highRefreshRatePatch = bytecodePatch(
             // The p0 invoke encodes in 4 bits (v0..v15); check p0's actual
             // index (registerCount minus the parameter registers), since
             // p0 is not the last parameter.
+            // p0 must be the activity: a static onCreate would pass
+            // the Bundle parameter to fbxRefreshRate instead.
             val paramRegisters = parameterTypes.sumOf {
                 if (it.toString() == "J" || it.toString() == "D") 2 else 1
-            } + if (AccessFlags.STATIC.isSet(accessFlags)) 0 else 1
-            if (implementation!!.registerCount - paramRegisters > 15) {
+            } + 1
+            if (AccessFlags.STATIC.isSet(accessFlags) ||
+                implementation!!.registerCount - paramRegisters > 15
+            ) {
                 throw PatchException(
-                    "GameActivity.onCreate p0 at v" +
-                        "${implementation!!.registerCount - paramRegisters} exceeds 4-bit register encoding"
+                    "Unexpected GameActivity.onCreate register layout: " +
+                        "static=${AccessFlags.STATIC.isSet(accessFlags)}, " +
+                        "p0 at v${implementation!!.registerCount - paramRegisters}"
                 )
             }
             addInstructions(

@@ -52,6 +52,32 @@ val removeAdsAndServicesPatch = bytecodePatch(
             ) {
                 throw PatchException("Unexpected ad-request shape in GameActivity.b()")
             }
+            // No branch, switch, or handler target may land inside
+            // the deleted span; a target on its first instruction is
+            // fine, the label shifts to the next instruction.
+            val requestInterior = requestStart + 1 until requestStart + 4
+            val branchIntoRequest = implementation!!.instructions
+                .any { insn ->
+                    insn is BuilderOffsetInstruction &&
+                        insn.opcode != Opcode.FILL_ARRAY_DATA &&
+                        when (val target = insn.target.location.instruction) {
+                            is BuilderSwitchPayload -> target.switchElements.any {
+                                it.target.location.index in requestInterior
+                            }
+                            else -> insn.target.location.index in requestInterior
+                        }
+                }
+            val handlerIntoRequest = implementation!!.tryBlocks.any { block ->
+                block.exceptionHandlers.any { handler ->
+                    handler.handler.location.index in requestInterior
+                }
+            }
+            if (branchIntoRequest || handlerIntoRequest) {
+                throw PatchException(
+                    "Control flow targets the interior of the ad-request " +
+                        "block in GameActivity.b()"
+                )
+            }
             removeInstructions(requestStart, 4)
 
             // Hide the banner right after it is created and refreshed.
@@ -371,9 +397,12 @@ val removeAdsAndServicesPatch = bytecodePatch(
             val register = (implementation!!.instructions[constIndex]
                 as OneRegisterInstruction).registerA
             // Deleting the const/call pair is sound if the constant
-            // register is dead on every path after the call. Branch
-            // or handler targets landing on the pair are fine: both
-            // instructions go, so the label shifts to the next one.
+            // register is dead on every path after the call, and no
+            // branch or handler lands directly on the call: such a
+            // path invokes c(otherValue, ...) without the const, an
+            // unrelated call the deletion would silently remove. A
+            // target on the const is fine: both instructions go, so
+            // the label shifts to the next one.
             val instrs = implementation!!.instructions
             val edges = mutableMapOf<Int, MutableList<Int>>()
             instrs.forEachIndexed { index, insn ->
@@ -398,6 +427,14 @@ val removeAdsAndServicesPatch = bytecodePatch(
                         it.handler.location.index,
                     )
                 }
+            }
+            if (edges.values.any { call in it } ||
+                handlers.any { (_, _, handler) -> handler == call }
+            ) {
+                throw PatchException(
+                    "Control flow merges directly onto c(11, ...) " +
+                        "in the scene dispatcher"
+                )
             }
             val visited = mutableSetOf<Int>()
             val queue = ArrayDeque<Int>()

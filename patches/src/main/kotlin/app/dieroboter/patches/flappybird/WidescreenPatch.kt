@@ -92,6 +92,30 @@ private fun MutableMethod.branchEdges(): List<Pair<Int, Int>> {
 }
 
 /**
+ * Rejects branch, switch, or handler targets landing in the interior
+ * of a span about to be deleted or replaced (start + 1 until
+ * start + span). A target on the first instruction is fine: its label
+ * shifts to whatever replaces the span. An interior target would land
+ * on the wrong instruction, or skip part of the replacement.
+ */
+private fun MutableMethod.requireNoInteriorTargets(start: Int, span: Int, where: String) {
+    val interior = start + 1 until start + span
+    val branchIntoInterior = branchEdges().any { (_, target) ->
+        target in interior
+    }
+    val handlerIntoInterior = implementation!!.tryBlocks.any { block ->
+        block.exceptionHandlers.any { handler ->
+            handler.handler.location.index in interior
+        }
+    }
+    if (branchIntoInterior || handlerIntoInterior) {
+        throw PatchException(
+            "Control flow targets the interior of the deleted span in $where"
+        )
+    }
+}
+
+/**
  * Requires [register] to be dead at the clobber point just before [from]:
  * the first later mention must be a clean overwrite (read-modify-write and
  * wide reads based one below count as reads), and no control flow may
@@ -279,6 +303,7 @@ private fun MutableMethod.deletePipeOffsetBlock() {
             instrs[i + 2].opcode == Opcode.ADD_INT_2ADDR &&
             instrs[i + 3].opcode == Opcode.ADD_INT_LIT8
     } ?: throw PatchException("Pipe offset block not found in $definingClass->$name")
+    requireNoInteriorTargets(start, 4, "$definingClass->$name pipe offset block")
     removeInstructions(start, 4)
 }
 
@@ -301,32 +326,28 @@ private fun MutableMethod.replacePipeSetupWithFlags(fieldRef: String, span: Int)
         if (it.toString() == "J" || it.toString() == "D") 2 else 1
     } + if (AccessFlags.STATIC.isSet(accessFlags)) 0 else 1
     if (head.opcode != Opcode.IGET_OBJECT ||
+        (head as? OneRegisterInstruction)?.registerA != 1 ||
         implementation!!.registerCount - paramRegisters <= 1
     ) {
         throw PatchException("Unexpected pipe setup register layout in $definingClass->$name")
+    }
+    // The flags are written through v0, the P element live from
+    // before the span; no instruction in the span may overwrite it.
+    val overwritesV0 = (start until start + span).any { i ->
+        val regA = (instrs[i] as? OneRegisterInstruction)?.registerA
+        (instrs[i].opcode.setsRegister() && regA == 0) ||
+            (instrs[i].opcode.setsWideRegister() && (regA == 0 || regA == -1))
+    }
+    if (overwritesV0) {
+        throw PatchException(
+            "Pipe setup span overwrites v0 in $definingClass->$name"
+        )
     }
     // v1 is scratch for the flag constant; it must be dead after the
     // replaced span. (The head loads v1, not v0: v0 is the P element
     // live from before the span, which the flags are written through.)
     requireRegisterDead(1, start + span, "$definingClass->$name pipe setup")
-    // No branch or handler may land inside the deleted span; the
-    // replacement is shorter, so an interior target would land on
-    // the wrong instruction.
-    val interior = start + 1 until start + span
-    val branchIntoInterior = branchEdges().any { (_, target) ->
-        target in interior
-    }
-    val handlerIntoInterior = implementation!!.tryBlocks.any { block ->
-        block.exceptionHandlers.any { handler ->
-            handler.handler.location.index in interior
-        }
-    }
-    if (branchIntoInterior || handlerIntoInterior) {
-        throw PatchException(
-            "Control flow targets the interior of the pipe setup span " +
-                "in $definingClass->$name"
-        )
-    }
+    requireNoInteriorTargets(start, span, "$definingClass->$name pipe setup")
     removeInstructions(start, span)
     addInstructions(
         start,
@@ -774,6 +795,7 @@ val widescreenPatch = bytecodePatch(
                 if (instrs.getOrNull(start + 10)?.refString() != "Lcom/dotgears/flappy/c;->a(Lcom/dotgears/i;IIF)V") {
                     throw PatchException("Unexpected H-gated block shape in scene update")
                 }
+                requireNoInteriorTargets(start, 11, "scene update H-gated block")
                 removeInstructions(start, 11)
             }
 
@@ -796,6 +818,7 @@ val widescreenPatch = bytecodePatch(
                         instrs[i + 2].refString() == "Lcom/dotgears/flappy/c;->P:Lcom/dotgears/f;" &&
                         instrs[i + 3].refString() == "Lcom/dotgears/f;->a(Lcom/dotgears/g;)V"
                 } ?: throw PatchException("Per-frame P updates not found in scene update")
+                requireNoInteriorTargets(start, 4, "scene update per-frame P updates")
                 removeInstructions(start, 4)
             }
 
@@ -821,11 +844,36 @@ val widescreenPatch = bytecodePatch(
                 val aCall = instrs.indices.firstOrNull {
                     instrs[it].refString() == "Lcom/dotgears/flappy/c;->a(ZIF)V"
                 } ?: throw PatchException("a(ZIF) call not found in scene update")
-                // Call B (kept) must follow immediately: const/16 0xa + invoke c(II).
-                if ((instrs.getOrNull(aCall + 1) as? NarrowLiteralInstruction)?.narrowLiteral != 0xa ||
-                    instrs.getOrNull(aCall + 2)?.refString() != "Lcom/dotgears/flappy/c;->c(II)V"
+                // Call B (kept) must follow immediately: a const load
+                // of 0xa into v0 feeding c(II) as its first argument.
+                // The inserted gate clobbers v0 on fallthrough, so the
+                // load must be the clean overwrite that kills it.
+                val callBLoad = instrs.getOrNull(aCall + 1)
+                val callB = instrs.getOrNull(aCall + 2) as? FiveRegisterInstruction
+                if ((callBLoad?.opcode != Opcode.CONST_4 &&
+                        callBLoad?.opcode != Opcode.CONST_16) ||
+                    (callBLoad as? NarrowLiteralInstruction)?.narrowLiteral != 0xa ||
+                    (callBLoad as? OneRegisterInstruction)?.registerA != 0 ||
+                    callB?.refString() != "Lcom/dotgears/flappy/c;->c(II)V" ||
+                    callB?.registerD != 0
                 ) {
                     throw PatchException("Unexpected shape after a(ZIF) in scene update")
+                }
+                // No branch or handler may land on call B's load:
+                // addInstructions leaves that label pointing at the
+                // load, so the path would skip the inserted gate.
+                val callBHasMerge = branchEdges().any { (_, target) ->
+                    target == aCall + 1
+                } || implementation!!.tryBlocks.any { block ->
+                    block.exceptionHandlers.any { handler ->
+                        handler.handler.location.index == aCall + 1
+                    }
+                }
+                if (callBHasMerge) {
+                    throw PatchException(
+                        "Control flow merges at call B in scene update; " +
+                            "the e.F gate could be bypassed"
+                    )
                 }
                 // The trigger invoke: c(II) whose first argument register is v12.
                 val trigger = instrs.indices.firstOrNull { i ->
@@ -902,6 +950,26 @@ val widescreenPatch = bytecodePatch(
                 val head = requireFirstIndex {
                     it.refString() == "Lcom/dotgears/flappy/c;->a(Lcom/dotgears/i;IIF)V"
                 }
+                // The block reads the region from v0 and alpha from
+                // v9, clobbers v1..v7, and restores v8 to 0 at the
+                // end; assert the replaced call really passes those
+                // registers and v1..v7 are dead after it.
+                val headInsn = implementation!!.instructions[head]
+                if (headInsn.opcode != Opcode.INVOKE_VIRTUAL ||
+                    headInsn !is FiveRegisterInstruction ||
+                    headInsn.registerCount != 5 ||
+                    headInsn.registerD != 0 ||
+                    headInsn.registerG != 9
+                ) {
+                    throw PatchException(
+                        "Unexpected scene head call shape in scene update"
+                    )
+                }
+                for (register in 1..7) {
+                    requireRegisterDead(
+                        register, head + 1, "scene update scene head"
+                    )
+                }
                 removeInstruction(head)
                 addInstructions(head, SCENE_HEAD_BLOCK)
             }
@@ -936,6 +1004,7 @@ val widescreenPatch = bytecodePatch(
             ) {
                 throw PatchException("Unexpected texture setup block shape in e.a(F)")
             }
+            requireNoInteriorTargets(call - 9, 12, "e.a(F) texture setup block")
             removeInstructions(call - 9, 12)
         }
 
