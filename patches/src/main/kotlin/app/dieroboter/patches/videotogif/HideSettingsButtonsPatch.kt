@@ -47,19 +47,21 @@ private val hideSettingsButtonsResourcePatch = resourcePatch {
     execute {
         document("res/xml/ph_settings.xml").use { document ->
             val elements = document.getElementsByTagName("*")
-            val hidden = mutableSetOf<String>()
-            for (i in 0 until elements.length) {
-                val element = elements.item(i) as Element
-                val key = element.getAttribute("app:key")
-                    .ifEmpty { element.getAttribute("android:key") }
-                if (key in HIDDEN_SETTINGS_KEYS) {
-                    element.setAttribute("app:isPreferenceVisible", "false")
-                    hidden += key
+            // Collect and validate before mutating, so a failed anchor
+            // check cannot write a partially edited file back on close.
+            val rows = (0 until elements.length)
+                .map { elements.item(it) as Element }
+                .map {
+                    it to it.getAttribute("app:key")
+                        .ifEmpty { it.getAttribute("android:key") }
                 }
-            }
-            val missing = HIDDEN_SETTINGS_KEYS - hidden
+                .filter { (_, key) -> key in HIDDEN_SETTINGS_KEYS }
+            val missing = HIDDEN_SETTINGS_KEYS - rows.map { it.second }.toSet()
             if (missing.isNotEmpty()) {
                 throw PatchException("Settings rows not found in ph_settings.xml: $missing")
+            }
+            rows.forEach { (element, _) ->
+                element.setAttribute("app:isPreferenceVisible", "false")
             }
         }
 
