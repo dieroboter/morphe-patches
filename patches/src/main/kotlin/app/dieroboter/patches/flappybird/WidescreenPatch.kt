@@ -171,14 +171,15 @@ private fun MutableMethod.requireRegisterDead(register: Int, from: Int, where: S
             }
             continue
         }
-        if (insn.opcode.name.startsWith("RETURN") ||
-            insn.opcode.name == "THROW"
-        ) {
+        if (insn.opcode.name.startsWith("RETURN")) {
             continue
         }
-        val targets = edges[i].orEmpty()
-        if (!insn.opcode.name.startsWith("GOTO")) queue.add(i + 1)
-        queue.addAll(targets)
+        // THROW has no fallthrough or branch target, but enclosing
+        // handlers still receive control, so they are enqueued below.
+        if (insn.opcode.name != "THROW") {
+            if (!insn.opcode.name.startsWith("GOTO")) queue.add(i + 1)
+            queue.addAll(edges[i].orEmpty())
+        }
         handlers.forEach { (start, end, handler) ->
             if (i in start until end) queue.add(handler)
         }
@@ -198,9 +199,9 @@ private fun MutableMethod.replaceConst16WithField(literal: Int, fieldRef: String
  * equivalent: sget vS, fieldRef; sub-int vA, vS, vB. At every rsub site in
  * this codebase the destination register equals the source register, so the
  * field value cannot be loaded into vA first (it would destroy vB); it goes
- * through [scratch] instead. Each call site passes a register that a
- * forward-liveness check on the stock method shows is rewritten before any
- * read after the site. Re-searches after each replacement because the
+ * through [scratch] instead. [requireRegisterDead] verifies the scratch
+ * is rewritten before any read after every site. Re-searches after each
+ * replacement because the
  * inserted instruction shifts later indices.
  */
 /** The sget/sub-int pair encodes [scratch] in 4 bits and needs it to exist. */
@@ -217,11 +218,20 @@ private fun MutableMethod.replaceRsubWithField(literal: Int, fieldRef: String, s
     requireScratch(scratch)
     // Exact count, like the sibling helpers: an extra match left behind
     // would silently keep the stock literal in one spot.
-    val found = literalIndices(literal, Opcode.RSUB_INT).size
-    if (found != count) {
+    val sites = literalIndices(literal, Opcode.RSUB_INT)
+    if (sites.size != count) {
         throw PatchException(
-            "Expected $count rsub-int $literal in $definingClass->$name, found $found"
+            "Expected $count rsub-int $literal in $definingClass->$name, found ${sites.size}"
         )
+    }
+    // Verify every site before mutating any, so a failure leaves the
+    // method untouched.
+    sites.forEach { index ->
+        val insn = getInstruction<TwoRegisterInstruction>(index)
+        if (scratch == insn.registerB) {
+            throw PatchException("scratch register aliases source in $definingClass->$name")
+        }
+        requireRegisterDead(scratch, index + 1, "$definingClass->$name")
     }
     repeat(count) {
         val index = literalIndices(literal, Opcode.RSUB_INT).firstOrNull()
@@ -247,6 +257,7 @@ private fun MutableMethod.replaceAddLit16WithField(literal: Int, fieldRef: Strin
     if (scratch == insn.registerB) {
         throw PatchException("scratch register aliases source in $definingClass->$name")
     }
+    requireRegisterDead(scratch, index + 1, "$definingClass->$name")
     replaceInstruction(index, "sget v$scratch, $fieldRef")
     addInstructions(index + 1, "add-int v${insn.registerA}, v$scratch, v${insn.registerB}")
 }

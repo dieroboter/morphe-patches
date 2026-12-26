@@ -281,6 +281,10 @@ private val BEGIN = """
     sput-object v1, $C->fbxPrev:[F
     :have_cur
     sget-object v1, $C->fbxPrev:[F
+    if-nez v1, :swap
+    array-length v1, v0
+    new-array v1, v1, [F
+    :swap
     sput-object v0, $C->fbxPrev:[F
     sput-object v1, $C->fbxCur:[F
     sget v1, $C->fbxCurN:I
@@ -375,6 +379,9 @@ private fun scrollTag(pipes: Boolean) = buildString {
     appendLine("int-to-float v0, v0")
     appendLine(":set")
     appendLine("sput v0, $C->fbxTx:F")
+    appendLine("const/4 v0, 0x0")
+    appendLine("sput v0, $C->fbxTy:F")
+    appendLine("sput v0, $C->fbxTr:F")
     appendLine("const/high16 v0, 0x3f800000")
     appendLine("sput v0, $C->fbxTagged:F")
     appendLine("return-void")
@@ -424,6 +431,8 @@ private val GROUND_Y = """
 // then cmpl-float to tell NaN (not > cap) from a real over-cap value:
 // NaN velocity becomes 0, over-cap clamps to the cap.
 private val BIRD_TAG = """
+    const/4 v0, 0x0
+    sput v0, $C->fbxTx:F
     const/high16 v0, 0x3f800000
     sput v0, $C->fbxTagged:F
     iget-boolean v0, p0, $BIRD_CLASS->w:Z

@@ -366,7 +366,108 @@ val removeAdsAndServicesPatch = bytecodePatch(
             if (calls.size != 1) {
                 throw PatchException("Expected one c(11, ...) call in the scene dispatcher, found ${calls.size}")
             }
-            removeInstructions(calls[0] - 1, 2)
+            val call = calls[0]
+            val constIndex = call - 1
+            val register = (implementation!!.instructions[constIndex]
+                as OneRegisterInstruction).registerA
+            // Deleting the const/call pair is sound if the constant
+            // register is dead on every path after the call. Branch
+            // or handler targets landing on the pair are fine: both
+            // instructions go, so the label shifts to the next one.
+            val instrs = implementation!!.instructions
+            val edges = mutableMapOf<Int, MutableList<Int>>()
+            instrs.forEachIndexed { index, insn ->
+                if (insn is BuilderOffsetInstruction) {
+                    val target = insn.target.location.instruction
+                    if (target is BuilderSwitchPayload) {
+                        target.switchElements.forEach { element ->
+                            edges.getOrPut(index) { mutableListOf() } +=
+                                element.target.location.index
+                        }
+                    } else if (insn.opcode != Opcode.FILL_ARRAY_DATA) {
+                        edges.getOrPut(index) { mutableListOf() } +=
+                            insn.target.location.index
+                    }
+                }
+            }
+            val handlers = implementation!!.tryBlocks.flatMap { block ->
+                block.exceptionHandlers.map {
+                    Triple(
+                        block.start.location.index,
+                        block.end.location.index,
+                        it.handler.location.index,
+                    )
+                }
+            }
+            val visited = mutableSetOf<Int>()
+            val queue = ArrayDeque<Int>()
+            queue.add(call + 1)
+            while (queue.isNotEmpty()) {
+                val i = queue.removeFirst()
+                if (i !in instrs.indices || !visited.add(i)) continue
+                val insn = instrs[i]
+                val wide = insn.opcode.setsWideRegister() ||
+                    insn.opcode.name.contains("WIDE") ||
+                    insn.opcode.name.contains("LONG") ||
+                    insn.opcode.name.contains("DOUBLE")
+                fun withWideHigh(list: List<Int>) =
+                    if (wide) list + list.map { it + 1 } else list
+                val regs = when (insn) {
+                    is ThreeRegisterInstruction -> withWideHigh(
+                        listOf(insn.registerA, insn.registerB, insn.registerC)
+                    )
+                    is TwoRegisterInstruction ->
+                        withWideHigh(listOf(insn.registerA, insn.registerB))
+                    is OneRegisterInstruction ->
+                        withWideHigh(listOf(insn.registerA))
+                    is FiveRegisterInstruction -> listOf(
+                        insn.registerC, insn.registerD, insn.registerE,
+                        insn.registerF, insn.registerG,
+                    ).take(insn.registerCount)
+                    is RegisterRangeInstruction ->
+                        (insn.startRegister until
+                            insn.startRegister + insn.registerCount).toList()
+                    else -> emptyList()
+                }
+                if (register in regs) {
+                    val sources = when (insn) {
+                        is ThreeRegisterInstruction ->
+                            withWideHigh(listOf(insn.registerB, insn.registerC))
+                        is TwoRegisterInstruction -> withWideHigh(
+                            if (insn.opcode.name.endsWith("_2ADDR")) {
+                                listOf(insn.registerA, insn.registerB)
+                            } else {
+                                listOf(insn.registerB)
+                            }
+                        )
+                        else -> emptyList()
+                    }
+                    val regA = (insn as? OneRegisterInstruction)?.registerA
+                    val writesFirst = ((insn.opcode.setsRegister() &&
+                        regA == register) ||
+                        (insn.opcode.setsWideRegister() &&
+                            (regA == register || regA == register - 1))) &&
+                        register !in sources
+                    if (!writesFirst) {
+                        throw PatchException(
+                            "Constant register is read after c(11, ...) " +
+                                "in the scene dispatcher"
+                        )
+                    }
+                    continue
+                }
+                if (insn.opcode.name.startsWith("RETURN")) continue
+                if (insn.opcode.name != "THROW") {
+                    if (!insn.opcode.name.startsWith("GOTO")) {
+                        queue.add(i + 1)
+                    }
+                    queue.addAll(edges[i].orEmpty())
+                }
+                handlers.forEach { (start, end, handler) ->
+                    if (i in start until end) queue.add(handler)
+                }
+            }
+            removeInstructions(constIndex, 2)
         }
     }
 }
