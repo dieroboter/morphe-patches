@@ -1,3 +1,11 @@
+## [1.8.0-dev.19](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.18...v1.8.0-dev.19) (2026-12-26)
+
+### Bug Fixes
+
+* per-method Crashlytics counts in WiFi FTP Server ([c51c3c9](https://github.com/dieroboter/morphe-patches/commit/c51c3c9704d44e407f6cc0a9469728c7dd727404))
+* register encoding assert in File Manager microG support ([2528153](https://github.com/dieroboter/morphe-patches/commit/25281531ae6894842816fc5b2c6e1b3be963a455))
+* volatile interpolation buffers and UV compare in Flappy Bird ([f478d56](https://github.com/dieroboter/morphe-patches/commit/f478d56d2725a63d2cff926ff25f6033bf1e703b))
+
 ## [1.8.0-dev.18](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.17...v1.8.0-dev.18) (2026-12-26)
 
 ### Bug Fixes

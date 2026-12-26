@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-26T01:36:32",
-  "description": "## [1.8.0-dev.18](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.17...v1.8.0-dev.18) (2026-12-26)\n\n### Bug Fixes\n\n* close all string documents in MediaInfo ([3e10fc1](https://github.com/dieroboter/morphe-patches/commit/3e10fc1865870cc5aad4df5eb6570f729ebaadde))\n* fail loud on unexpected try blocks in Geometry Dash Meltdown, Geometry Dash SubZero, and Geometry Dash World ([44ae8f8](https://github.com/dieroboter/morphe-patches/commit/44ae8f8d8013fb45f3c9523db37dc5f306083bbb))\n* span disjointness and duplicate updates in Flappy Bird ([9c5675f](https://github.com/dieroboter/morphe-patches/commit/9c5675f90a9ebf79e4df5fe0b54a2b93913fafb4))\n* validate before mutating in GIF Maker ([a2bf3fb](https://github.com/dieroboter/morphe-patches/commit/a2bf3fbe0ba7738f3caece90a7eed594c58cf211))\n* validate before mutating in WiFi FTP Server ([ac8ef17](https://github.com/dieroboter/morphe-patches/commit/ac8ef174752f50748827dc671ff5f0e2dffba7d5))",
-  "download_url": "https://github.com/dieroboter/morphe-patches/releases/download/v1.8.0-dev.18/patches-1.8.0-dev.18.mpp",
+  "created_at": "2026-12-26T01:45:22",
+  "description": "## [1.8.0-dev.19](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.18...v1.8.0-dev.19) (2026-12-26)\n\n### Bug Fixes\n\n* per-method Crashlytics counts in WiFi FTP Server ([c51c3c9](https://github.com/dieroboter/morphe-patches/commit/c51c3c9704d44e407f6cc0a9469728c7dd727404))\n* register encoding assert in File Manager microG support ([2528153](https://github.com/dieroboter/morphe-patches/commit/25281531ae6894842816fc5b2c6e1b3be963a455))\n* volatile interpolation buffers and UV compare in Flappy Bird ([f478d56](https://github.com/dieroboter/morphe-patches/commit/f478d56d2725a63d2cff926ff25f6033bf1e703b))",
+  "download_url": "https://github.com/dieroboter/morphe-patches/releases/download/v1.8.0-dev.19/patches-1.8.0-dev.19.mpp",
   "signature_download_url": "",
-  "version": "1.8.0-dev.18"
+  "version": "1.8.0-dev.19"
 }
