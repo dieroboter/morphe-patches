@@ -45,10 +45,10 @@ private val HIDDEN_SETTINGS_KEYS = setOf(
  */
 private val hideSettingsButtonsResourcePatch = resourcePatch {
     execute {
+        // Validate both documents before mutating either, so a failed
+        // anchor in one cannot leave the other already written back.
         document("res/xml/ph_settings.xml").use { document ->
             val elements = document.getElementsByTagName("*")
-            // Collect and validate before mutating, so a failed anchor
-            // check cannot write a partially edited file back on close.
             val rows = (0 until elements.length)
                 .map { elements.item(it) as Element }
                 .map {
@@ -60,32 +60,31 @@ private val hideSettingsButtonsResourcePatch = resourcePatch {
             if (missing.isNotEmpty()) {
                 throw PatchException("Settings rows not found in ph_settings.xml: $missing")
             }
-            rows.forEach { (element, _) ->
-                element.setAttribute("app:isPreferenceVisible", "false")
-            }
-        }
-
-        document("res/layout/activity_home.xml").use { document ->
-            val views = document.getElementsByTagName(
-                "androidx.recyclerview.widget.RecyclerView"
-            )
-            val homeTools = (0 until views.length)
-                .map { views.item(it) as Element }
-                .filter { it.getAttribute("android:id") == "@id/home_tool" }
-            if (homeTools.size != 1) {
-                throw PatchException(
-                    "Expected exactly one home_tool RecyclerView in " +
-                        "activity_home.xml, found ${homeTools.size}"
+            document("res/layout/activity_home.xml").use { homeDocument ->
+                val views = homeDocument.getElementsByTagName(
+                    "androidx.recyclerview.widget.RecyclerView"
                 )
+                val homeTools = (0 until views.length)
+                    .map { views.item(it) as Element }
+                    .filter { it.getAttribute("android:id") == "@id/home_tool" }
+                if (homeTools.size != 1) {
+                    throw PatchException(
+                        "Expected exactly one home_tool RecyclerView in " +
+                            "activity_home.xml, found ${homeTools.size}"
+                    )
+                }
+                val homeTool = homeTools.single()
+                if (homeTool.getAttribute("app:spanCount") != "3") {
+                    throw PatchException(
+                        "Unexpected home_tool spanCount in activity_home.xml: " +
+                            homeTool.getAttribute("app:spanCount")
+                    )
+                }
+                rows.forEach { (element, _) ->
+                    element.setAttribute("app:isPreferenceVisible", "false")
+                }
+                homeTool.setAttribute("app:spanCount", "2")
             }
-            val homeTool = homeTools.single()
-            if (homeTool.getAttribute("app:spanCount") != "3") {
-                throw PatchException(
-                    "Unexpected home_tool spanCount in activity_home.xml: " +
-                        homeTool.getAttribute("app:spanCount")
-                )
-            }
-            homeTool.setAttribute("app:spanCount", "2")
         }
     }
 }
@@ -199,7 +198,8 @@ val hideSettingsButtonsPatch = bytecodePatch(
             }
         }
         val handlerMerges = method.implementation!!.tryBlocks.any { tryBlock ->
-            val block = tryBlock as? BuilderTryBlock ?: return@any false
+            val block = tryBlock as? BuilderTryBlock
+                ?: throw PatchException("Unexpected try block type in HomeFactory.a()")
             (block.start.location.index <= loadIndex ||
                 block.end.location.index > arrayIndex + 1) &&
                 block.exceptionHandlers.any { handler ->
