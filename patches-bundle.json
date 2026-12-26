@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-26T00:16:38",
-  "description": "## [1.8.0-dev.12](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.11...v1.8.0-dev.12) (2026-12-26)\n\n### Bug Fixes\n\n* liveness and null guards in Flappy Bird patches ([e8c42a3](https://github.com/dieroboter/morphe-patches/commit/e8c42a34d380f8400ffaa0d11b20bbbe52acac02))\n* namespace-aware attribute reads in MediaInfo ([ac86913](https://github.com/dieroboter/morphe-patches/commit/ac869132c31353312e239ee6af1ba44bb5f3dcf2))",
-  "download_url": "https://github.com/dieroboter/morphe-patches/releases/download/v1.8.0-dev.12/patches-1.8.0-dev.12.mpp",
+  "created_at": "2026-12-26T00:23:59",
+  "description": "## [1.8.0-dev.13](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.12...v1.8.0-dev.13) (2026-12-26)\n\n### Bug Fixes\n\n* assert before mutating premium strings in MediaInfo ([43e8241](https://github.com/dieroboter/morphe-patches/commit/43e82410f7c518c1292450c056c9aabda3179d03))\n* assert before mutating pro button in WiFi FTP Server ([0d25e5c](https://github.com/dieroboter/morphe-patches/commit/0d25e5c5daabef812e0828087fbd3b39a8b67650))\n* assert before mutating settings rows in GIF Maker ([4c54837](https://github.com/dieroboter/morphe-patches/commit/4c54837161b2d313b6c3aea88c22a43e2474b404))\n* handler-aware liveness and register asserts in Flappy Bird ([8654a1b](https://github.com/dieroboter/morphe-patches/commit/8654a1bb83cb32393e4460c41bded8b5fcb3c16b))",
+  "download_url": "https://github.com/dieroboter/morphe-patches/releases/download/v1.8.0-dev.13/patches-1.8.0-dev.13.mpp",
   "signature_download_url": "",
-  "version": "1.8.0-dev.12"
+  "version": "1.8.0-dev.13"
 }

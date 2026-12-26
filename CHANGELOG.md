@@ -1,3 +1,12 @@
+## [1.8.0-dev.13](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.12...v1.8.0-dev.13) (2026-12-26)
+
+### Bug Fixes
+
+* assert before mutating premium strings in MediaInfo ([43e8241](https://github.com/dieroboter/morphe-patches/commit/43e82410f7c518c1292450c056c9aabda3179d03))
+* assert before mutating pro button in WiFi FTP Server ([0d25e5c](https://github.com/dieroboter/morphe-patches/commit/0d25e5c5daabef812e0828087fbd3b39a8b67650))
+* assert before mutating settings rows in GIF Maker ([4c54837](https://github.com/dieroboter/morphe-patches/commit/4c54837161b2d313b6c3aea88c22a43e2474b404))
+* handler-aware liveness and register asserts in Flappy Bird ([8654a1b](https://github.com/dieroboter/morphe-patches/commit/8654a1bb83cb32393e4460c41bded8b5fcb3c16b))
+
 ## [1.8.0-dev.12](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.11...v1.8.0-dev.12) (2026-12-26)
 
 ### Bug Fixes

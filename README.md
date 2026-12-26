@@ -15,7 +15,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 ## Patches list
 
 <!-- PATCHES_START -->
-> **[v1.8.0-dev.12](https://github.com/dieroboter/morphe-patches/releases/tag/v1.8.0-dev.12)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;51 patches total
+> **[v1.8.0-dev.13](https://github.com/dieroboter/morphe-patches/releases/tag/v1.8.0-dev.13)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;51 patches total
 <details>
 <summary>File Manager&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
 <br>
