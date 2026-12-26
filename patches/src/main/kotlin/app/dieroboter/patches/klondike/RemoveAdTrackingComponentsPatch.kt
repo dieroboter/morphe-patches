@@ -32,13 +32,13 @@ private val INIT_PROVIDERS = setOf(
 private fun Element.androidName() = getAttribute("android:name")
 
 /**
- * Removes the elements with the given tag whose android:name is in
- * [names], asserting each expected name matched exactly once first: a
+ * Collects the elements with the given tag whose android:name is in
+ * [names], asserting each expected name matched exactly once: a
  * count-only check would let a duplicate mask a renamed or dropped
- * component, and removing before asserting would leave a failed anchor
- * half-applied.
+ * component. Removal is the caller's, after every anchor in the
+ * document has passed, so a failed anchor leaves it untouched.
  */
-private fun removeNamed(document: Document, tag: String, names: Set<String>) {
+private fun collectNamed(document: Document, tag: String, names: Set<String>): List<Node> {
     val nodes = document.getElementsByTagName(tag)
     val dead = mutableListOf<Node>()
     val counts = names.associateWith { 0 }.toMutableMap()
@@ -57,7 +57,7 @@ private fun removeNamed(document: Document, tag: String, names: Set<String>) {
                 "(expected each of $names exactly once)."
         )
     }
-    dead.forEach { it.parentNode?.removeChild(it) }
+    return dead
 }
 
 /**
@@ -123,8 +123,9 @@ val removeAdTrackingComponentsPatch = resourcePatch(
                         "$TRACKING_PERMISSIONS, found $removedPermissionNames."
                 )
             }
+            val deadProviders = collectNamed(document, "provider", INIT_PROVIDERS)
             deadPermissions.forEach { it.parentNode?.removeChild(it) }
-            removeNamed(document, "provider", INIT_PROVIDERS)
+            deadProviders.forEach { it.parentNode?.removeChild(it) }
         }
     }
 }
