@@ -12,6 +12,8 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
+import app.morphe.patcher.util.proxy.mutableTypes.MutableField
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -20,6 +22,8 @@ import com.android.tools.smali.dexlib2.builder.BuilderSwitchPayload
 import com.android.tools.smali.dexlib2.builder.BuilderTryBlock
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
+import com.android.tools.smali.dexlib2.immutable.ImmutableField
+import com.android.tools.smali.dexlib2.immutable.value.ImmutableEncodedValue
 import com.android.tools.smali.dexlib2.immutable.value.ImmutableIntEncodedValue
 
 /*
@@ -52,6 +56,33 @@ private const val MAX_DT = "0x3dcccccd" // 0.1 s: longer frames don't make the g
 private const val SNAP = "0x41c00000" // 24 units
 private const val MAX_STEPS = 4
 private const val C = SPRITE_SCENE
+
+/**
+ * Adds a public static volatile field, unless one with that name exists.
+ * The buffer fields are cleared by fbxReset on the UI thread and swapped
+ * on the GL thread, so their writes need cross-thread visibility.
+ */
+private fun MutableClass.addVolatileStaticField(
+    name: String,
+    type: String,
+    initial: ImmutableEncodedValue? = null,
+) {
+    if (staticFields.any { it.name == name }) return
+    staticFields.add(
+        MutableField(
+            ImmutableField(
+                this.type,
+                name,
+                type,
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or
+                    AccessFlags.VOLATILE.value,
+                initial,
+                emptySet(),
+                emptySet(),
+            ),
+        ),
+    )
+}
 
 private fun recordMethod(nParams: Int, rotated: Boolean): String = buildString {
     appendLine("sget-object v1, $C->fbxCur:[F")
@@ -200,7 +231,7 @@ private val PREDICT = buildString {
     appendLine(":untagged")
     appendLine("if-eqz v3, :emit")
     appendLine("if-ge v0, v8, :emit")
-    for (k in listOf(10, 4, 5)) { // same kind of sprite with the same image as last step?
+    for (k in listOf(10, 4, 5, 6, 7)) { // same kind of sprite with the same image as last step?
         appendLine("add-int/lit8 v9, v4, ${hex(k)}\naget v6, v2, v9\naget v7, v3, v9\ncmpl-float v6, v6, v7\nif-nez v6, :emit")
     }
     for (k in 0..3) { // no teleports
@@ -711,8 +742,9 @@ val highRefreshRatePatch = bytecodePatch(
     execute {
         // ---- sprite-pool scene: recording, prediction, fixed-step loop ----
         val scene = mutableClassDefBy(C)
-        listOf("fbxCur", "fbxPrev").forEach { scene.addStaticField(it, "[F") }
-        listOf("fbxCurN", "fbxPrevN", "fbxSteps").forEach { scene.addStaticField(it, "I", ImmutableIntEncodedValue(0)) }
+        listOf("fbxCur", "fbxPrev").forEach { scene.addVolatileStaticField(it, "[F") }
+        listOf("fbxCurN", "fbxPrevN").forEach { scene.addVolatileStaticField(it, "I", ImmutableIntEncodedValue(0)) }
+        scene.addStaticField("fbxSteps", "I", ImmutableIntEncodedValue(0))
         listOf("fbxAcc", "fbxTx", "fbxTy", "fbxTr", "fbxTagged").forEach { scene.addStaticField(it, "F") }
         scene.addStaticField("fbxTap", "Z")
 

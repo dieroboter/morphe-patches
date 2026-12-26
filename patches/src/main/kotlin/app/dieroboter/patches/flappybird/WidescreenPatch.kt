@@ -882,7 +882,7 @@ val widescreenPatch = bytecodePatch(
                 } ?: throw PatchException("Trigger invoke c(v12, ...) not found in scene update")
                 // Block start = iget-object P, three before the trigger; verify shape.
                 val blockStart = trigger - 3
-                if (blockStart < 0 || trigger + 3 >= instrs.size ||
+                if (blockStart <= aCall + 2 || trigger + 3 >= instrs.size ||
                     instrs[blockStart].opcode != Opcode.IGET_OBJECT ||
                     instrs[blockStart].refString() != "Lcom/dotgears/flappy/c;->P:Lcom/dotgears/f;" ||
                     instrs[blockStart + 1].refString() != "Lcom/dotgears/f;->h:Z" ||
