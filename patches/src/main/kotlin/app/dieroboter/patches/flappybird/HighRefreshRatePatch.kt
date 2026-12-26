@@ -743,7 +743,11 @@ val highRefreshRatePatch = bytecodePatch(
             val draw = "$SCENE_CLASS->a(Lcom/dotgears/i;IIF)V"
             // a draw's atlas entry comes from the nearest earlier iget-object into its first argument register
             fun atlasField(callIndex: Int): String? {
-                val reg = getInstruction<FiveRegisterInstruction>(callIndex).registerD
+                val callInsn = getInstruction(callIndex) as? FiveRegisterInstruction
+                    ?: throw PatchException(
+                        "Scene draw at $callIndex is not a five-register invoke"
+                    )
+                val reg = callInsn.registerD
                 for (j in callIndex - 1 downTo maxOf(0, callIndex - 12)) {
                     val insn = getInstruction(j)
                     // Stop at the first write to reg: anything older is stale.

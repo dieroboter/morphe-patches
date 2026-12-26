@@ -8,7 +8,10 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.dieroboter.patches.shared.Constants.COMPATIBILITY_FLAPPY_BIRD
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
+import com.android.tools.smali.dexlib2.builder.BuilderSwitchPayload
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -190,6 +193,55 @@ val modernAudioPatch = bytecodePatch(
                     }
                     (instruction as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA
                 }
+                // The slots must be the legacy STREAM_MUSIC (3) and
+                // srcQuality (0) loads feeding the constructor's last two
+                // operands; anything else is a different construction.
+                val ctorInsn = implementation!!.instructions[ctor]
+                val literals = listOf(created + 1, created + 2).map { slot ->
+                    (implementation!!.instructions[slot] as? NarrowLiteralInstruction)
+                        ?.narrowLiteral
+                }
+                if (ctorInsn !is FiveRegisterInstruction ||
+                    ctorInsn.registerCount != 4 ||
+                    literals != listOf(3, 0) ||
+                    constRegisters[0] != ctorInsn.registerE ||
+                    constRegisters[1] != ctorInsn.registerF
+                ) {
+                    throw PatchException("Unexpected SoundPool argument shape in SoundManager.<init>")
+                }
+                // No branch or handler may land inside the rewritten
+                // block (a jump onto move-result-object would not
+                // verify), and no backward branch may loop across it:
+                // the const loads are nopped, so a later iteration
+                // reading those registers before the block would see
+                // stale values.
+                val branchEdges = mutableListOf<Pair<Int, Int>>()
+                implementation!!.instructions.forEachIndexed { index, insn ->
+                    if (insn is BuilderOffsetInstruction) {
+                        val target = insn.target.location.instruction
+                        if (target is BuilderSwitchPayload) {
+                            target.switchElements.forEach { element ->
+                                branchEdges += index to element.target.location.index
+                            }
+                        } else if (insn.opcode != Opcode.FILL_ARRAY_DATA) {
+                            branchEdges += index to insn.target.location.index
+                        }
+                    }
+                }
+                val handlerMerges = implementation!!.tryBlocks.any { block ->
+                    block.exceptionHandlers.any { handler ->
+                        handler.handler.location.index in created + 1..ctor
+                    }
+                }
+                if (handlerMerges || branchEdges.any { (from, target) ->
+                        target in created + 1..ctor ||
+                            (from > ctor && target <= ctor)
+                    }
+                ) {
+                    throw PatchException(
+                        "Control flow around SoundPool construction in SoundManager.<init>"
+                    )
+                }
                 // Those registers are overwritten/nopped below; neither may
                 // be mentioned again in the constructor. Conservative scan:
                 // any later mention fails the patch loudly.
@@ -293,6 +345,7 @@ val modernAudioPatch = bytecodePatch(
             // and wide reads based one below count as reads), without
             // relying on another patch overwriting it first.
             val instrs = implementation!!.instructions
+            var killIndex: Int? = null
             for (i in superCall + 1 until instrs.size) {
                 val insn = instrs[i]
                 val wide = insn.opcode.setsWideRegister() ||
@@ -339,7 +392,49 @@ val modernAudioPatch = bytecodePatch(
                         "v0 is live after super.onCreate in GameActivity.onCreate"
                     )
                 }
+                killIndex = i
                 break
+            }
+            // The scan is linear, so it is only trusted when no branch,
+            // switch, or exception handler can enter, leave, or skip
+            // past the span up to the killing write. Targeting the
+            // super call itself is safe: it re-runs before the hook
+            // clobbers v0 again.
+            val effectiveEnd = killIndex ?: instrs.lastIndex
+            val branchEdges = mutableListOf<Pair<Int, Int>>()
+            instrs.forEachIndexed { index, insn ->
+                if (insn is BuilderOffsetInstruction) {
+                    val target = insn.target.location.instruction
+                    if (target is BuilderSwitchPayload) {
+                        target.switchElements.forEach { element ->
+                            branchEdges += index to element.target.location.index
+                        }
+                    } else if (insn.opcode != Opcode.FILL_ARRAY_DATA) {
+                        branchEdges += index to insn.target.location.index
+                    }
+                }
+            }
+            val jumpedInto = branchEdges.any { (from, target) ->
+                from !in superCall + 1..effectiveEnd &&
+                    target in superCall + 1..effectiveEnd
+            }
+            val jumpedOut = branchEdges.any { (from, target) ->
+                from in superCall..effectiveEnd &&
+                    target != superCall && target !in superCall + 1..effectiveEnd
+            }
+            val handlerEscapes = implementation!!.tryBlocks.any { block ->
+                val start = block.start.location.index
+                val end = block.end.location.index
+                start <= effectiveEnd && end > superCall &&
+                    block.exceptionHandlers.any { handler ->
+                        handler.handler.location.index !in superCall + 1..effectiveEnd
+                    }
+            }
+            if (jumpedInto || jumpedOut || handlerEscapes) {
+                throw PatchException(
+                    "Control flow in GameActivity.onCreate makes the " +
+                        "v0 liveness scan untrustworthy"
+                )
             }
             addInstructions(
                 superCall + 1,

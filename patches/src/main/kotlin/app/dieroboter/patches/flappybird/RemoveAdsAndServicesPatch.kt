@@ -352,8 +352,16 @@ val removeAdsAndServicesPatch = bytecodePatch(
                 insn.refString() == "Lcom/dotgears/flappy/c;->c(II)V"
             }.filter { index ->
                 if (index == 0) return@filter false
+                // The 11 must be a const load into the call's first
+                // argument register, not any narrow-literal instruction
+                // (add-int/lit8 and friends) that happens to precede it.
+                val callInsn = implementation!!.instructions[index]
+                    as? FiveRegisterInstruction ?: return@filter false
                 val prev = implementation!!.instructions[index - 1]
-                prev is NarrowLiteralInstruction && prev.narrowLiteral == 0xb
+                (prev.opcode == Opcode.CONST_4 || prev.opcode == Opcode.CONST_16) &&
+                    prev is NarrowLiteralInstruction && prev.narrowLiteral == 0xb &&
+                    prev is OneRegisterInstruction &&
+                    prev.registerA == callInsn.registerD
             }
             if (calls.size != 1) {
                 throw PatchException("Expected one c(11, ...) call in the scene dispatcher, found ${calls.size}")

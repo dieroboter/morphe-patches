@@ -13,6 +13,8 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableField
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
+import com.android.tools.smali.dexlib2.builder.BuilderSwitchPayload
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21t
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction22c
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -68,6 +70,120 @@ private val ADAPTIVE_FIELDS: List<Triple<String, String, ImmutableEncodedValue>>
     Triple("adaptivePipeMin", "I", ImmutableIntEncodedValue(180)),
     Triple("adaptivePipeMax", "I", ImmutableIntEncodedValue(360)),
 )
+
+/** Branch/switch edges as (source index, target index); switch edges are
+ * keyed by the switch instruction, not its payload, and fill-array-data
+ * points at data, not a branch. */
+private fun MutableMethod.branchEdges(): List<Pair<Int, Int>> {
+    val edges = mutableListOf<Pair<Int, Int>>()
+    implementation!!.instructions.forEachIndexed { index, insn ->
+        if (insn is BuilderOffsetInstruction) {
+            val target = insn.target.location.instruction
+            if (target is BuilderSwitchPayload) {
+                target.switchElements.forEach { element ->
+                    edges += index to element.target.location.index
+                }
+            } else if (insn.opcode != Opcode.FILL_ARRAY_DATA) {
+                edges += index to insn.target.location.index
+            }
+        }
+    }
+    return edges
+}
+
+/**
+ * Requires [register] to be dead at the clobber point just before [from]:
+ * the first later mention must be a clean overwrite (read-modify-write and
+ * wide reads based one below count as reads), and no control flow may
+ * enter, leave, or skip past the span up to that killing write, since the
+ * linear scan verdict would not hold on those paths. Targeting the
+ * clobber point itself is safe: it re-clobbers before any later read.
+ * A try block overlapping the span whose handler sits outside it likewise
+ * bypasses the killing write.
+ */
+private fun MutableMethod.requireRegisterDead(register: Int, from: Int, where: String) {
+    // Path-sensitive liveness from the clobber point: explore every
+    // successor path; the register is dead only if no path reads it
+    // before a clean overwrite. Paths that merge in from outside the
+    // span never executed the clobber, so they keep the original
+    // value and are safe.
+    val instrs = implementation!!.instructions
+    val edges = branchEdges().groupBy({ it.first }, { it.second })
+    val handlers = implementation!!.tryBlocks.flatMap { block ->
+        block.exceptionHandlers.map {
+            Triple(
+                block.start.location.index,
+                block.end.location.index,
+                it.handler.location.index,
+            )
+        }
+    }
+    val visited = mutableSetOf<Int>()
+    val queue = ArrayDeque<Int>()
+    queue.add(from)
+    while (queue.isNotEmpty()) {
+        val i = queue.removeFirst()
+        if (i !in instrs.indices || !visited.add(i)) continue
+        val insn = instrs[i]
+        val wide = insn.opcode.setsWideRegister() ||
+            insn.opcode.name.contains("WIDE") ||
+            insn.opcode.name.contains("LONG") ||
+            insn.opcode.name.contains("DOUBLE")
+        fun withWideHigh(list: List<Int>) =
+            if (wide) list + list.map { it + 1 } else list
+        val regs = when (insn) {
+            is ThreeRegisterInstruction -> withWideHigh(
+                listOf(insn.registerA, insn.registerB, insn.registerC)
+            )
+            is TwoRegisterInstruction ->
+                withWideHigh(listOf(insn.registerA, insn.registerB))
+            is OneRegisterInstruction -> withWideHigh(listOf(insn.registerA))
+            is FiveRegisterInstruction -> listOf(
+                insn.registerC, insn.registerD, insn.registerE,
+                insn.registerF, insn.registerG,
+            ).take(insn.registerCount)
+            is RegisterRangeInstruction ->
+                (insn.startRegister until
+                    insn.startRegister + insn.registerCount).toList()
+            else -> emptyList()
+        }
+        if (register in regs) {
+            val sources = when (insn) {
+                is ThreeRegisterInstruction ->
+                    withWideHigh(listOf(insn.registerB, insn.registerC))
+                is TwoRegisterInstruction -> withWideHigh(
+                    if (insn.opcode.name.endsWith("_2ADDR")) {
+                        listOf(insn.registerA, insn.registerB)
+                    } else {
+                        listOf(insn.registerB)
+                    }
+                )
+                else -> emptyList()
+            }
+            val regA = (insn as? OneRegisterInstruction)?.registerA
+            val writesFirst = ((insn.opcode.setsRegister() &&
+                regA == register) ||
+                (insn.opcode.setsWideRegister() &&
+                    (regA == register || regA == register - 1))) &&
+                register !in sources
+            if (!writesFirst) {
+                throw PatchException("Scratch v$register is live in $where")
+            }
+            continue
+        }
+        if (insn.opcode.name.startsWith("RETURN") ||
+            insn.opcode.name == "THROW"
+        ) {
+            continue
+        }
+        val targets = edges[i].orEmpty()
+        if (!insn.opcode.name.startsWith("GOTO")) queue.add(i + 1)
+        queue.addAll(targets)
+        handlers.forEach { (start, end, handler) ->
+            if (i in start until end) queue.add(handler)
+        }
+    }
+}
 
 /** Replaces const/16 loads of [literal] with sget of [fieldRef] (same register). */
 private fun MutableMethod.replaceConst16WithField(literal: Int, fieldRef: String, count: Int = 1) {
@@ -171,6 +287,10 @@ private fun MutableMethod.replacePipeSetupWithFlags(fieldRef: String, span: Int)
     ) {
         throw PatchException("Unexpected pipe setup register layout in $definingClass->$name")
     }
+    // v1 is scratch for the flag constant; it must be dead after the
+    // replaced span. (The head loads v1, not v0: v0 is the P element
+    // live from before the span, which the flags are written through.)
+    requireRegisterDead(1, start + span, "$definingClass->$name pipe setup")
     removeInstructions(start, span)
     addInstructions(
         start,
@@ -577,6 +697,11 @@ val widescreenPatch = bytecodePatch(
             if (superCall != 0) {
                 throw PatchException("Unexpected onCreate shape: super call is not first")
             }
+            // The window block clobbers v0, v1, and v2; each must be
+            // dead after the super call.
+            for (register in 0..2) {
+                requireRegisterDead(register, superCall + 1, "GameActivity.onCreate")
+            }
             addInstructions(superCall + 1, ONCREATE_WINDOW_TAIL)
             val tailStart = getInstruction(superCall + 1)
             addInstructionsWithLabels(
@@ -683,7 +808,8 @@ val widescreenPatch = bytecodePatch(
                 // Repoint the K.h branch (two before call A, right after the
                 // iget-boolean K.h) at the landing instruction.
                 if (aCall < 2) throw PatchException("Unexpected K.h branch in scene update")
-                val outerBranch = getInstruction<BuilderInstruction21t>(aCall - 2)
+                val outerBranch = getInstruction(aCall - 2) as? BuilderInstruction21t
+                    ?: throw PatchException("Unexpected K.h branch instruction in scene update")
                 if (outerBranch.opcode != Opcode.IF_EQZ) {
                     throw PatchException("Unexpected K.h branch in scene update")
                 }
@@ -798,62 +924,7 @@ val widescreenPatch = bytecodePatch(
                 throw PatchException("Unexpected e init register layout")
             }
             // v0 and v2 are scratch for the inserted constants; each
-            // must be dead at its clobber point (first later mention a
-            // clean overwrite, read-modify-write and wide reads based
-            // one below count as reads).
-            fun requireDead(register: Int, from: Int) {
-                val instrs = implementation!!.instructions
-                for (i in from until instrs.size) {
-                    val insn = instrs[i]
-                    val wide = insn.opcode.setsWideRegister() ||
-                        insn.opcode.name.contains("WIDE") ||
-                        insn.opcode.name.contains("LONG") ||
-                        insn.opcode.name.contains("DOUBLE")
-                    fun withWideHigh(list: List<Int>) =
-                        if (wide) list + list.map { it + 1 } else list
-                    val regs = when (insn) {
-                        is ThreeRegisterInstruction -> withWideHigh(
-                            listOf(insn.registerA, insn.registerB, insn.registerC)
-                        )
-                        is TwoRegisterInstruction ->
-                            withWideHigh(listOf(insn.registerA, insn.registerB))
-                        is OneRegisterInstruction -> withWideHigh(listOf(insn.registerA))
-                        is FiveRegisterInstruction -> listOf(
-                            insn.registerC, insn.registerD, insn.registerE,
-                            insn.registerF, insn.registerG,
-                        ).take(insn.registerCount)
-                        is RegisterRangeInstruction ->
-                            (insn.startRegister until
-                                insn.startRegister + insn.registerCount).toList()
-                        else -> emptyList()
-                    }
-                    if (register !in regs) continue
-                    val sources = when (insn) {
-                        is ThreeRegisterInstruction ->
-                            withWideHigh(listOf(insn.registerB, insn.registerC))
-                        is TwoRegisterInstruction -> withWideHigh(
-                            if (insn.opcode.name.endsWith("_2ADDR")) {
-                                listOf(insn.registerA, insn.registerB)
-                            } else {
-                                listOf(insn.registerB)
-                            }
-                        )
-                        else -> emptyList()
-                    }
-                    val regA = (insn as? OneRegisterInstruction)?.registerA
-                    val writesFirst =
-                        ((insn.opcode.setsRegister() && regA == register) ||
-                            (insn.opcode.setsWideRegister() &&
-                                (regA == register || regA == register - 1))) &&
-                            register !in sources
-                    if (!writesFirst) {
-                        throw PatchException(
-                            "Scratch v$register is live in e init"
-                        )
-                    }
-                    return
-                }
-            }
+            // must be dead at its clobber point.
             val iput = requireFirstIndex {
                 it.opcode == Opcode.IPUT && it.refString() == "Lcom/dotgears/flappy/e;->f:I"
             }
@@ -865,8 +936,17 @@ val widescreenPatch = bytecodePatch(
             ) {
                 throw PatchException("Unexpected g.c(II) call shape in e init")
             }
-            requireDead(0, iput + 1)
-            requireDead(2, call + 1)
+            // The call rewrite below assumes the iput edit shifted it by
+            // two, and its const/4 v2 must not clobber the receiver or
+            // first argument it is about to pass.
+            if (iput >= call) {
+                throw PatchException("Unexpected instruction order in e init: call precedes iput")
+            }
+            if (callInsn.registerC == 2 || callInsn.registerD == 2) {
+                throw PatchException("g.c(II) receiver/argument aliases scratch v2 in e init")
+            }
+            requireRegisterDead(0, iput + 1, "e init")
+            requireRegisterDead(2, call + 1, "e init")
             replaceInstruction(iput, "const/4 v0, 0x1")
             addInstructions(
                 iput + 1,
