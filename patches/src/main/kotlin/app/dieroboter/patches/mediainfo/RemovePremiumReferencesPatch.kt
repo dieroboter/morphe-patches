@@ -232,7 +232,18 @@ val removePremiumReferencesPatch = resourcePatch(
             }
             blankTargets.forEach { it.textContent = "" }
         } finally {
-            stringDocuments.forEach { it.close() }
+            // Close every document even if one close fails, so no
+            // handle is left open and no blanked file is skipped.
+            var firstFailure: Throwable? = null
+            for (doc in stringDocuments) {
+                try {
+                    doc.close()
+                } catch (t: Throwable) {
+                    if (firstFailure == null) firstFailure = t
+                    else firstFailure.addSuppressed(t)
+                }
+            }
+            firstFailure?.let { throw it }
         }
 
         // insertBefore moves each node out of the category, keeping order.
