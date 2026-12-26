@@ -336,7 +336,7 @@ private fun MutableMethod.replacePipeSetupWithFlags(fieldRef: String, span: Int)
     val overwritesV0 = (start until start + span).any { i ->
         val regA = (instrs[i] as? OneRegisterInstruction)?.registerA
         (instrs[i].opcode.setsRegister() && regA == 0) ||
-            (instrs[i].opcode.setsWideRegister() && (regA == 0 || regA == -1))
+            (instrs[i].opcode.setsWideRegister() && regA == 0)
     }
     if (overwritesV0) {
         throw PatchException(
@@ -883,6 +883,7 @@ val widescreenPatch = bytecodePatch(
                 // Block start = iget-object P, three before the trigger; verify shape.
                 val blockStart = trigger - 3
                 if (blockStart < 0 || trigger + 3 >= instrs.size ||
+                    instrs[blockStart].opcode != Opcode.IGET_OBJECT ||
                     instrs[blockStart].refString() != "Lcom/dotgears/flappy/c;->P:Lcom/dotgears/f;" ||
                     instrs[blockStart + 1].refString() != "Lcom/dotgears/f;->h:Z" ||
                     instrs[blockStart + 2].opcode != Opcode.IF_EQZ ||
@@ -915,6 +916,7 @@ val widescreenPatch = bytecodePatch(
 
                 // Delete the P.h block: iget P, iget-boolean h, if, trigger
                 // invoke, const 0xa, call C invoke (6 instructions).
+                requireNoInteriorTargets(blockStart, 6, "scene update trigger block")
                 removeInstructions(blockStart, 6)
 
                 // Insert the e.F gate between call A and call B, built as
@@ -951,9 +953,9 @@ val widescreenPatch = bytecodePatch(
                     it.refString() == "Lcom/dotgears/flappy/c;->a(Lcom/dotgears/i;IIF)V"
                 }
                 // The block reads the region from v0 and alpha from
-                // v9, clobbers v1..v7, and restores v8 to 0 at the
-                // end; assert the replaced call really passes those
-                // registers and v1..v7 are dead after it.
+                // v9, clobbers v0..v7 (v0 ends as p0), and restores
+                // v8 to 0 at the end; assert the replaced call really
+                // passes those registers and v0..v7 are dead after it.
                 val headInsn = implementation!!.instructions[head]
                 if (headInsn.opcode != Opcode.INVOKE_VIRTUAL ||
                     headInsn !is FiveRegisterInstruction ||
@@ -965,7 +967,7 @@ val widescreenPatch = bytecodePatch(
                         "Unexpected scene head call shape in scene update"
                     )
                 }
-                for (register in 1..7) {
+                for (register in 0..7) {
                     requireRegisterDead(
                         register, head + 1, "scene update scene head"
                     )

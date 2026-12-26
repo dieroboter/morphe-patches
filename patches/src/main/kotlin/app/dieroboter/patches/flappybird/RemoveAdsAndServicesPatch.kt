@@ -358,17 +358,54 @@ val removeAdsAndServicesPatch = bytecodePatch(
             val call = requireFirstIndex {
                 it.refString() == "Lcom/google/example/games/basegameutils/a;->a(Landroid/app/Activity;)V"
             }
-            if (implementation!!.instructions.getOrNull(call - 1)?.refString() !=
+            val load = implementation!!.instructions.getOrNull(call - 1)
+            if (load?.opcode != Opcode.IGET_OBJECT ||
+                load!!.refString() !=
                 "Lcom/dotgears/GameActivity;->g:Lcom/google/example/games/basegameutils/a;"
             ) {
                 throw PatchException("Unexpected Play Games hookup shape in GameActivity.onStart()")
             }
+            // Deleting the load/call pair is sound only if no branch
+            // or handler lands directly on the call (that path invokes
+            // it with a register the load never wrote) and the loaded
+            // register is dead on every path after the call. A target
+            // on the load is fine: both instructions go, so the label
+            // shifts to the next one.
+            val instrs = implementation!!.instructions
+            val branchIntoCall = instrs.any { insn ->
+                insn is BuilderOffsetInstruction && run {
+                    val target = insn.target.location.instruction
+                    if (target is BuilderSwitchPayload) {
+                        target.switchElements.any {
+                            it.target.location.index == call
+                        }
+                    } else {
+                        insn.opcode != Opcode.FILL_ARRAY_DATA &&
+                            insn.target.location.index == call
+                    }
+                }
+            }
+            val handlerIntoCall = implementation!!.tryBlocks.any { block ->
+                block.exceptionHandlers.any {
+                    it.handler.location.index == call
+                }
+            }
+            if (branchIntoCall || handlerIntoCall) {
+                throw PatchException(
+                    "Control flow merges directly onto the Play Games " +
+                        "hookup call in GameActivity.onStart()"
+                )
+            }
+            val register = (load as OneRegisterInstruction).registerA
+            requireRegisterDeadOnAllPaths(
+                register, call + 1, "GameActivity.onStart()"
+            )
             removeInstructions(call - 1, 2)
         }
 
-        // Gut the tap-zone handler to a bare return.
+        // Gut the tap-zone handler to a bare return. Prepend rather
+        // than clear the body, so any try blocks keep their labels.
         SceneTapZoneFingerprint.method.apply {
-            removeInstructions(0, implementation!!.instructions.size)
             addInstructions(0, "return-void")
         }
 

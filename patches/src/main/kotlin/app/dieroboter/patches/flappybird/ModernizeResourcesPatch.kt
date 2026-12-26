@@ -67,8 +67,6 @@ val modernizeResourcesPatch = resourcePatch(
             // packages targeting below SDK 24.
             val usesSdk = document.getElementsByTagName("uses-sdk").item(0) as? Element
                 ?: throw PatchException("No uses-sdk element in AndroidManifest.xml")
-            usesSdk.setAttribute("android:minSdkVersion", "14")
-            usesSdk.setAttribute("android:targetSdkVersion", "34")
 
             // Remove the two ad-era permissions, under either tag form.
             // Both must be present in stock; a missing one means the
@@ -88,8 +86,6 @@ val modernizeResourcesPatch = resourcePatch(
                     "Expected permissions $deadPermissions in the manifest, found $removedNames"
                 )
             }
-            toRemove.forEach { it.parentNode?.removeChild(it) }
-
             val application = document.getElementsByTagName("application").item(0) as Element
             // The port points the icon at @mipmap/ic_launcher, but this app's
             // resource table has no mipmap type and the resource coder cannot
@@ -98,7 +94,6 @@ val modernizeResourcesPatch = resourcePatch(
             // existing drawable type (@drawable/ic_launcher resolves to the
             // new anydpi-v26 adaptive XML on API 26+, PNGs below it) and the
             // manifest points there instead. Same icon on device.
-            application.setAttribute("android:icon", "@drawable/ic_launcher")
             // No android:roundIcon: the port sets it, but the resource coder
             // cannot encode that API-25 attribute name into this app. Without
             // it the launcher falls back to android:icon (the same adaptive
@@ -129,6 +124,13 @@ val modernizeResourcesPatch = resourcePatch(
                     throw PatchException("Expected one $name activity in the manifest, found $count")
                 }
             }
+
+            // Every anchor above has passed; only now mutate, so a
+            // failed check leaves the manifest untouched.
+            usesSdk.setAttribute("android:minSdkVersion", "14")
+            usesSdk.setAttribute("android:targetSdkVersion", "34")
+            toRemove.forEach { it.parentNode?.removeChild(it) }
+            application.setAttribute("android:icon", "@drawable/ic_launcher")
 
             var launcherMoved = false
             activityList.forEach { activity ->

@@ -19,6 +19,7 @@ import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.builder.BuilderSwitchPayload
 import com.android.tools.smali.dexlib2.builder.BuilderTryBlock
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.immutable.value.ImmutableIntEncodedValue
 
 /*
@@ -373,6 +374,7 @@ private fun scrollTag(pipes: Boolean) = buildString {
     appendLine("const/4 v0, 0x0")
     if (pipes) {
         appendLine("iget-object v1, p0, $SCENE_CLASS->J:$BIRD_CLASS")
+        appendLine("if-eqz v1, :set")
         appendLine("iget-boolean v1, v1, $BIRD_CLASS->w:Z")
         appendLine("if-nez v1, :set")
     }
@@ -405,7 +407,7 @@ private val GROUND_Y = """
     aget-object v3, v0, v2
     invoke-virtual {v3}, Ljava/lang/reflect/Field;->getName()Ljava/lang/String;
     move-result-object v4
-    const-string v5, "adaptiveHeightMinus112"
+    const-string/jumbo v5, "adaptiveHeightMinus112"
     invoke-virtual {v4, v5}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v4
     if-eqz v4, :next
@@ -586,6 +588,115 @@ private fun MutableMethod.tagDrawCall(index: Int, tagCall: String) {
     )
 }
 
+
+/**
+ * Path-sensitive liveness: [register] must be dead at [from], meaning no
+ * path starting there reads it before a clean overwrite. Branch, switch,
+ * and exception-handler edges are followed; a throwing write does not
+ * kill the register on the handler path, since the assignment never
+ * took effect there.
+ */
+internal fun MutableMethod.requireRegisterDeadOnAllPaths(
+    register: Int,
+    from: Int,
+    where: String,
+) {
+    val instrs = implementation!!.instructions
+    val edges = mutableMapOf<Int, MutableList<Int>>()
+    instrs.forEachIndexed { index, insn ->
+        if (insn is BuilderOffsetInstruction) {
+            val target = insn.target.location.instruction
+            if (target is BuilderSwitchPayload) {
+                target.switchElements.forEach { element ->
+                    edges.getOrPut(index) { mutableListOf() } +=
+                        element.target.location.index
+                }
+            } else if (insn.opcode != Opcode.FILL_ARRAY_DATA) {
+                edges.getOrPut(index) { mutableListOf() } +=
+                    insn.target.location.index
+            }
+        }
+    }
+    val handlers = implementation!!.tryBlocks.flatMap { block ->
+        block.exceptionHandlers.map {
+            Triple(
+                block.start.location.index,
+                block.end.location.index,
+                it.handler.location.index,
+            )
+        }
+    }
+    val visited = mutableSetOf<Int>()
+    val queue = ArrayDeque<Int>()
+    queue.add(from)
+    while (queue.isNotEmpty()) {
+        val i = queue.removeFirst()
+        if (i !in instrs.indices || !visited.add(i)) continue
+        val insn = instrs[i]
+        val wide = insn.opcode.setsWideRegister() ||
+            insn.opcode.name.contains("WIDE") ||
+            insn.opcode.name.contains("LONG") ||
+            insn.opcode.name.contains("DOUBLE")
+        fun withWideHigh(list: List<Int>) =
+            if (wide) list + list.map { it + 1 } else list
+        val regs = when (insn) {
+            is ThreeRegisterInstruction -> withWideHigh(
+                listOf(insn.registerA, insn.registerB, insn.registerC)
+            )
+            is TwoRegisterInstruction ->
+                withWideHigh(listOf(insn.registerA, insn.registerB))
+            is OneRegisterInstruction -> withWideHigh(listOf(insn.registerA))
+            is FiveRegisterInstruction -> listOf(
+                insn.registerC, insn.registerD, insn.registerE,
+                insn.registerF, insn.registerG,
+            ).take(insn.registerCount)
+            is RegisterRangeInstruction ->
+                (insn.startRegister until
+                    insn.startRegister + insn.registerCount).toList()
+            else -> emptyList()
+        }
+        if (register in regs) {
+            val sources = when (insn) {
+                is ThreeRegisterInstruction ->
+                    withWideHigh(listOf(insn.registerB, insn.registerC))
+                is TwoRegisterInstruction -> withWideHigh(
+                    if (insn.opcode.name.endsWith("_2ADDR")) {
+                        listOf(insn.registerA, insn.registerB)
+                    } else {
+                        listOf(insn.registerB)
+                    }
+                )
+                else -> emptyList()
+            }
+            val regA = (insn as? OneRegisterInstruction)?.registerA
+            val writesFirst = ((insn.opcode.setsRegister() &&
+                regA == register) ||
+                (insn.opcode.setsWideRegister() &&
+                    (regA == register || regA == register - 1))) &&
+                register !in sources
+            if (!writesFirst) {
+                throw PatchException(
+                    "Scratch v$register is live in $where"
+                )
+            }
+            if (insn.opcode.canThrow()) {
+                handlers.forEach { (start, end, handler) ->
+                    if (i in start until end) queue.add(handler)
+                }
+            }
+            continue
+        }
+        if (insn.opcode.name.startsWith("RETURN")) continue
+        if (insn.opcode.name != "THROW") {
+            if (!insn.opcode.name.startsWith("GOTO")) queue.add(i + 1)
+            queue.addAll(edges[i].orEmpty())
+        }
+        handlers.forEach { (start, end, handler) ->
+            if (i in start until end) queue.add(handler)
+        }
+    }
+}
+
 @Suppress("unused")
 val highRefreshRatePatch = bytecodePatch(
     name = "120 Hz rendering",
@@ -619,11 +730,21 @@ val highRefreshRatePatch = bytecodePatch(
         scene.addSmaliMethod("fbxTagClear", emptyList(), "V", 1, TAG_CLEAR)
         scene.addSmaliMethod("fbxReset", emptyList(), "V", 1, RESET)
 
-        // Record every sprite the game emits.
-        scene.requireMethod("a", *f9.toTypedArray())
-            .addInstructions(0, "invoke-static/range {p0 .. p8}, $C->fbxRec9(IIIIFFFFF)V")
-        scene.requireMethod("a", *f10.toTypedArray())
-            .addInstructions(0, "invoke-static/range {p0 .. p9}, $C->fbxRec10(IIIIFFFFFF)V")
+        // Record every sprite the game emits. The range invokes pass
+        // p0 as the first recorded value, which only holds if c->a is
+        // static (p0 is then the first parameter, not this).
+        scene.requireMethod("a", *f9.toTypedArray()).apply {
+            if (!AccessFlags.STATIC.isSet(accessFlags)) {
+                throw PatchException("Sprite emit a(IIIIFFFFF) is not static")
+            }
+            addInstructions(0, "invoke-static/range {p0 .. p8}, $C->fbxRec9(IIIIFFFFF)V")
+        }
+        scene.requireMethod("a", *f10.toTypedArray()).apply {
+            if (!AccessFlags.STATIC.isSet(accessFlags)) {
+                throw PatchException("Sprite emit a(IIIIFFFFFF) is not static")
+            }
+            addInstructions(0, "invoke-static/range {p0 .. p9}, $C->fbxRec10(IIIIFFFFFF)V")
+        }
 
         // Mirror the queued-tap flag (scene field h) into a static the bird
         // prediction can read. Scan every class, not just the scene: a
@@ -676,6 +797,10 @@ val highRefreshRatePatch = bytecodePatch(
             val superCall = requireFirstIndex {
                 it.opcode == Opcode.INVOKE_SUPER && it.refString() == "Lorg/andengine/c/b/e;->a(F)V"
             }
+            // The step loop overwrites v0 (move-result) right after
+            // the super call; the original body must not read v0
+            // before rewriting it on any path.
+            requireRegisterDeadOnAllPaths(0, superCall + 1, "scene update")
             val returns = allIndices { it.opcode == Opcode.RETURN_VOID }
             if (returns.size != 1) throw PatchException("Expected one return in the scene update, found ${returns.size}")
             // the body's own v1 = 0 initialisation sits before the super call; restore it each step
