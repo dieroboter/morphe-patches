@@ -196,10 +196,18 @@ val removePremiumReferencesPatch = resourcePatch(
             )
         }
         // Blank the Preferences category's premium title and summary in the
-        // default values file (the anchor: both strings must be there)...
+        // default values file (the anchor: both strings must be there) and
+        // in every locale override that defines its own text. Open and
+        // validate every file first, holding the documents open, so a
+        // locale that fails to parse cannot leave earlier files already
+        // blanked and written back on close.
         val defaultFile = PREMIUM_STRING_FILES.first()
-        document(defaultFile).use { document ->
-            val premiumStrings = findPremiumStrings(document)
+        val stringDocuments = mutableListOf<Document>()
+        try {
+            val blankTargets = mutableListOf<Element>()
+            val defaultDocument = document(defaultFile)
+            stringDocuments += defaultDocument
+            val premiumStrings = findPremiumStrings(defaultDocument)
             // Per-key counts, so a duplicate of one key cannot mask a
             // missing other key. Validated before any mutation.
             val counts = PREMIUM_STRINGS.associateWith { key ->
@@ -211,17 +219,20 @@ val removePremiumReferencesPatch = resourcePatch(
                         "exactly once in $defaultFile, found $counts."
                 )
             }
-            premiumStrings.forEach { it.textContent = "" }
-        }
-        // ...and in every locale override that defines its own text.
-        for (path in PREMIUM_STRING_FILES.drop(1)) {
-            // Locale not present in this build's decoded resources: nothing
-            // to blank. A present file that fails to parse still throws.
-            if (get(path).exists()) {
-                document(path).use { document ->
-                    findPremiumStrings(document).forEach { it.textContent = "" }
+            blankTargets += premiumStrings
+            for (path in PREMIUM_STRING_FILES.drop(1)) {
+                // Locale not present in this build's decoded resources:
+                // nothing to blank. A present file that fails to parse
+                // still throws, before anything is mutated.
+                if (get(path).exists()) {
+                    val localeDocument = document(path)
+                    stringDocuments += localeDocument
+                    blankTargets += findPremiumStrings(localeDocument)
                 }
             }
+            blankTargets.forEach { it.textContent = "" }
+        } finally {
+            stringDocuments.forEach { it.close() }
         }
 
         // insertBefore moves each node out of the category, keeping order.
