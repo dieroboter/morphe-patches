@@ -88,6 +88,7 @@ private val EMIT9 = """
     array-length v9, v0
     if-ge v1, v9, :done
     aget-object v0, v0, v1
+    if-eqz v0, :done
     move/from16 v1, p0
     move/from16 v2, p1
     move/from16 v3, p2
@@ -117,6 +118,7 @@ private val EMIT10 = buildString {
     appendLine("array-length v0, v1")
     appendLine("if-ge v2, v0, :done")
     appendLine("aget-object v1, v1, v2")
+    appendLine("if-eqz v1, :done")
     appendLine("add-float v8, p0, p2")
     appendLine("const/high16 v7, 0x3f000000")
     appendLine("mul-float/2addr v8, v7")
@@ -189,7 +191,7 @@ private val PREDICT = buildString {
     appendLine("mul-int/lit8 v4, v0, ${hex(N)}")
     for (k in 0 until 10) appendLine("add-int/lit8 v9, v4, ${hex(k)}\naget v${10 + k}, v2, v9")
     // tagged: bird / pipes / ground get their exact next-step change
-    appendLine("add-int/lit8 v9, v4, 0xe\naget v6, v2, v9\nconst/4 v7, 0x0\ncmpl-float v6, v6, v7\nif-eqz v6, :untagged")
+    appendLine("add-int/lit8 v9, v4, 0xe\naget v6, v2, v9\nconst/4 v7, 0x0\ncmpl-float v6, v6, v7\nif-lez v6, :untagged")
     for ((k, tag) in listOf(0 to 11, 2 to 11, 1 to 12, 3 to 12, 9 to 13)) {
         appendLine("add-int/lit8 v9, v4, ${hex(tag)}\naget v6, v2, v9\nmul-float v6, v6, p0\nadd-float v${10 + k}, v${10 + k}, v6")
     }

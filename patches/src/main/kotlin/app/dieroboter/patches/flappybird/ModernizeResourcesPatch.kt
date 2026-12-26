@@ -65,7 +65,8 @@ val modernizeResourcesPatch = resourcePatch(
             // port: min 14 / target 34). The target bump is also what lets
             // the app install at all on current Android, which refuses
             // packages targeting below SDK 24.
-            val usesSdk = document.getElementsByTagName("uses-sdk").item(0) as Element
+            val usesSdk = document.getElementsByTagName("uses-sdk").item(0) as? Element
+                ?: throw PatchException("No uses-sdk element in AndroidManifest.xml")
             usesSdk.setAttribute("android:minSdkVersion", "14")
             usesSdk.setAttribute("android:targetSdkVersion", "34")
 

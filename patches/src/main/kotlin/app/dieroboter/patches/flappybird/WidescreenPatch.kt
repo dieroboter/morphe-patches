@@ -309,6 +309,24 @@ private fun MutableMethod.replacePipeSetupWithFlags(fieldRef: String, span: Int)
     // replaced span. (The head loads v1, not v0: v0 is the P element
     // live from before the span, which the flags are written through.)
     requireRegisterDead(1, start + span, "$definingClass->$name pipe setup")
+    // No branch or handler may land inside the deleted span; the
+    // replacement is shorter, so an interior target would land on
+    // the wrong instruction.
+    val interior = start + 1 until start + span
+    val branchIntoInterior = branchEdges().any { (_, target) ->
+        target in interior
+    }
+    val handlerIntoInterior = implementation!!.tryBlocks.any { block ->
+        block.exceptionHandlers.any { handler ->
+            handler.handler.location.index in interior
+        }
+    }
+    if (branchIntoInterior || handlerIntoInterior) {
+        throw PatchException(
+            "Control flow targets the interior of the pipe setup span " +
+                "in $definingClass->$name"
+        )
+    }
     removeInstructions(start, span)
     addInstructions(
         start,
@@ -680,6 +698,14 @@ val widescreenPatch = bytecodePatch(
         mutableClassDefBy(GAME_ACTIVITY)
             .addSmaliMethod("flappyComputeAdaptive", listOf(GAME_ACTIVITY), "V", 4, ADAPTIVE_COMPUTE_BLOCK)
         EngineConfigFingerprint.method.apply {
+            if (AccessFlags.STATIC.isSet(accessFlags) ||
+                (implementation?.registerCount ?: 0) !in 1..16
+            ) {
+                throw PatchException(
+                    "Unexpected EngineConfig register layout in " +
+                        "$definingClass->$name"
+                )
+            }
             // Replace first: the helper call is added at index 0, ahead of
             // the camera constant load.
             val index = requireLiteralIndices(0x44000000, Opcode.CONST_HIGH16).single()
@@ -820,6 +846,9 @@ val widescreenPatch = bytecodePatch(
                 // Landing = first instruction after the deleted block; it
                 // carries the :cond_c label. Also read p0's register number
                 // from the block's iget-object (its object register).
+                // The e.F gate below uses v0 as scratch and branches
+                // to the landing instruction; v0 must be dead there.
+                requireRegisterDead(0, trigger + 3, "scene update trigger gate")
                 val landingLabel = implementation!!.newLabelForIndex(trigger + 3)
                 val thisRegister = getInstruction<TwoRegisterInstruction>(blockStart).registerB
 
