@@ -8,6 +8,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.dieroboter.patches.shared.Constants.COMPATIBILITY_FILE_MANAGER
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -189,6 +190,10 @@ val microGSupportPatch = bytecodePatch(
             }
             candidates += classDef to referencesAccount
         }
+        // Collect every edit and validate the per-key counts before
+        // mutating anything, so a failed anchor cannot leave a
+        // half-rerouted build behind.
+        val edits = mutableListOf<Triple<MutableMethod, Int, String>>()
         for ((classDef, referencesAccount) in candidates) {
             mutableClassDefBy(classDef).methods.forEach { method ->
                 val instructions = method.implementation?.instructions ?: return@forEach
@@ -204,7 +209,8 @@ val microGSupportPatch = bytecodePatch(
                         // encode a string-table index past 65535, and a
                         // replacement string new to the dex can land
                         // past it even when the original did not.
-                        method.replaceInstruction(
+                        edits += Triple(
+                            method,
                             index,
                             "const-string/jumbo v$register, \"$replacement\""
                         )
@@ -219,6 +225,9 @@ val microGSupportPatch = bytecodePatch(
                     "microG support anchor failed: no \"$key\" string loads replaced."
                 )
             }
+        }
+        for ((method, index, smali) in edits) {
+            method.replaceInstruction(index, smali)
         }
 
         // The Play services availability check (GooglePlayServicesUtil,
