@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-26T01:11:24",
-  "description": "## [1.8.0-dev.16](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.15...v1.8.0-dev.16) (2026-12-26)\n\n### Bug Fixes\n\n* assert before mutating manifest in Solitaire ([47ca189](https://github.com/dieroboter/morphe-patches/commit/47ca189b2c955a257f1360a543e0c4e7be90f5da))\n* assert before mutating manifest in WiFi FTP Server ([fdeaf00](https://github.com/dieroboter/morphe-patches/commit/fdeaf0087926a4f24a6dacc3e034c079ba2c4944))\n* deletion and liveness guards in Flappy Bird patches ([1b52f84](https://github.com/dieroboter/morphe-patches/commit/1b52f848b6d114f7b4a1dfd9a3113e6ad9bbe3e4))",
-  "download_url": "https://github.com/dieroboter/morphe-patches/releases/download/v1.8.0-dev.16/patches-1.8.0-dev.16.mpp",
+  "created_at": "2026-12-26T01:27:43",
+  "description": "## [1.8.0-dev.17](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.16...v1.8.0-dev.17) (2026-12-26)\n\n### Bug Fixes\n\n* update all duplicate icon colors in WiFi FTP Server ([b791d05](https://github.com/dieroboter/morphe-patches/commit/b791d05d03e6cbf70df671d31ed0f0230ade908f))\n* validate all string files before blanking in MediaInfo ([bbf02d5](https://github.com/dieroboter/morphe-patches/commit/bbf02d501d4d4dedeafd0047c7eff17457997a84))\n* validate before mutating in File Manager patches ([1b5514a](https://github.com/dieroboter/morphe-patches/commit/1b5514a624d5df50d2df3c16c4d2a8fdf4ec1579))\n* validate before mutating in Flappy Bird patches ([32e8f16](https://github.com/dieroboter/morphe-patches/commit/32e8f16a0b44066fe14aefa8967f3a5a4d12891e))",
+  "download_url": "https://github.com/dieroboter/morphe-patches/releases/download/v1.8.0-dev.17/patches-1.8.0-dev.17.mpp",
   "signature_download_url": "",
-  "version": "1.8.0-dev.16"
+  "version": "1.8.0-dev.17"
 }

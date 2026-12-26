@@ -1,3 +1,12 @@
+## [1.8.0-dev.17](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.16...v1.8.0-dev.17) (2026-12-26)
+
+### Bug Fixes
+
+* update all duplicate icon colors in WiFi FTP Server ([b791d05](https://github.com/dieroboter/morphe-patches/commit/b791d05d03e6cbf70df671d31ed0f0230ade908f))
+* validate all string files before blanking in MediaInfo ([bbf02d5](https://github.com/dieroboter/morphe-patches/commit/bbf02d501d4d4dedeafd0047c7eff17457997a84))
+* validate before mutating in File Manager patches ([1b5514a](https://github.com/dieroboter/morphe-patches/commit/1b5514a624d5df50d2df3c16c4d2a8fdf4ec1579))
+* validate before mutating in Flappy Bird patches ([32e8f16](https://github.com/dieroboter/morphe-patches/commit/32e8f16a0b44066fe14aefa8967f3a5a4d12891e))
+
 ## [1.8.0-dev.16](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.15...v1.8.0-dev.16) (2026-12-26)
 
 ### Bug Fixes
