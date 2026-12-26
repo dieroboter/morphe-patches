@@ -65,22 +65,15 @@ private val PREMIUM_STRING_FILES = listOf(
 )
 
 /**
- * Blanks every premium string defined in [document]; returns the blanked
- * count per string name, so a duplicate of one key cannot mask a missing
- * other key in the caller's anchor check.
+ * Finds every premium string defined in [document], without mutating
+ * anything: the caller validates the per-key counts first, so a failed
+ * anchor check cannot write a partially blanked file back on close.
  */
-private fun blankPremiumStrings(document: Document): Map<String, Int> {
+private fun findPremiumStrings(document: Document): List<Element> {
     val nodes = document.getElementsByTagName("string")
-    val blanked = PREMIUM_STRINGS.associateWith { 0 }.toMutableMap()
-    for (i in 0 until nodes.length) {
-        val element = nodes.item(i) as Element
-        val name = element.getAttribute("name")
-        if (name in PREMIUM_STRINGS) {
-            element.textContent = ""
-            blanked[name] = blanked.getValue(name) + 1
-        }
-    }
-    return blanked
+    return (0 until nodes.length)
+        .map { nodes.item(it) as Element }
+        .filter { it.getAttribute("name") in PREMIUM_STRINGS }
 }
 
 /**
@@ -135,20 +128,28 @@ val removePremiumReferencesPatch = resourcePatch(
         // default values file (the anchor: both strings must be there)...
         val defaultFile = PREMIUM_STRING_FILES.first()
         document(defaultFile).use { document ->
-            val blanked = blankPremiumStrings(document)
-            if (!PREMIUM_STRINGS.all { blanked[it] == 1 }) {
+            val premiumStrings = findPremiumStrings(document)
+            // Per-key counts, so a duplicate of one key cannot mask a
+            // missing other key. Validated before any mutation.
+            val counts = PREMIUM_STRINGS.associateWith { key ->
+                premiumStrings.count { it.getAttribute("name") == key }
+            }
+            if (!PREMIUM_STRINGS.all { counts[it] == 1 }) {
                 throw PatchException(
                     "MediaInfo anchor failed: expected each premium string " +
-                        "blanked exactly once in $defaultFile, found $blanked."
+                        "exactly once in $defaultFile, found $counts."
                 )
             }
+            premiumStrings.forEach { it.textContent = "" }
         }
         // ...and in every locale override that defines its own text.
         for (path in PREMIUM_STRING_FILES.drop(1)) {
             // Locale not present in this build's decoded resources: nothing
             // to blank. A present file that fails to parse still throws.
             if (get(path).exists()) {
-                document(path).use { document -> blankPremiumStrings(document) }
+                document(path).use { document ->
+                    findPremiumStrings(document).forEach { it.textContent = "" }
+                }
             }
         }
 
