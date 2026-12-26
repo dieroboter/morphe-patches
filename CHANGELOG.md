@@ -1,3 +1,13 @@
+## [1.8.0-dev.18](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.17...v1.8.0-dev.18) (2026-12-26)
+
+### Bug Fixes
+
+* close all string documents in MediaInfo ([3e10fc1](https://github.com/dieroboter/morphe-patches/commit/3e10fc1865870cc5aad4df5eb6570f729ebaadde))
+* fail loud on unexpected try blocks in Geometry Dash Meltdown, Geometry Dash SubZero, and Geometry Dash World ([44ae8f8](https://github.com/dieroboter/morphe-patches/commit/44ae8f8d8013fb45f3c9523db37dc5f306083bbb))
+* span disjointness and duplicate updates in Flappy Bird ([9c5675f](https://github.com/dieroboter/morphe-patches/commit/9c5675f90a9ebf79e4df5fe0b54a2b93913fafb4))
+* validate before mutating in GIF Maker ([a2bf3fb](https://github.com/dieroboter/morphe-patches/commit/a2bf3fbe0ba7738f3caece90a7eed594c58cf211))
+* validate before mutating in WiFi FTP Server ([ac8ef17](https://github.com/dieroboter/morphe-patches/commit/ac8ef174752f50748827dc671ff5f0e2dffba7d5))
+
 ## [1.8.0-dev.17](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.16...v1.8.0-dev.17) (2026-12-26)
 
 ### Bug Fixes

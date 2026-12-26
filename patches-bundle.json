@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-26T01:27:43",
-  "description": "## [1.8.0-dev.17](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.16...v1.8.0-dev.17) (2026-12-26)\n\n### Bug Fixes\n\n* update all duplicate icon colors in WiFi FTP Server ([b791d05](https://github.com/dieroboter/morphe-patches/commit/b791d05d03e6cbf70df671d31ed0f0230ade908f))\n* validate all string files before blanking in MediaInfo ([bbf02d5](https://github.com/dieroboter/morphe-patches/commit/bbf02d501d4d4dedeafd0047c7eff17457997a84))\n* validate before mutating in File Manager patches ([1b5514a](https://github.com/dieroboter/morphe-patches/commit/1b5514a624d5df50d2df3c16c4d2a8fdf4ec1579))\n* validate before mutating in Flappy Bird patches ([32e8f16](https://github.com/dieroboter/morphe-patches/commit/32e8f16a0b44066fe14aefa8967f3a5a4d12891e))",
-  "download_url": "https://github.com/dieroboter/morphe-patches/releases/download/v1.8.0-dev.17/patches-1.8.0-dev.17.mpp",
+  "created_at": "2026-12-26T01:36:32",
+  "description": "## [1.8.0-dev.18](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.17...v1.8.0-dev.18) (2026-12-26)\n\n### Bug Fixes\n\n* close all string documents in MediaInfo ([3e10fc1](https://github.com/dieroboter/morphe-patches/commit/3e10fc1865870cc5aad4df5eb6570f729ebaadde))\n* fail loud on unexpected try blocks in Geometry Dash Meltdown, Geometry Dash SubZero, and Geometry Dash World ([44ae8f8](https://github.com/dieroboter/morphe-patches/commit/44ae8f8d8013fb45f3c9523db37dc5f306083bbb))\n* span disjointness and duplicate updates in Flappy Bird ([9c5675f](https://github.com/dieroboter/morphe-patches/commit/9c5675f90a9ebf79e4df5fe0b54a2b93913fafb4))\n* validate before mutating in GIF Maker ([a2bf3fb](https://github.com/dieroboter/morphe-patches/commit/a2bf3fbe0ba7738f3caece90a7eed594c58cf211))\n* validate before mutating in WiFi FTP Server ([ac8ef17](https://github.com/dieroboter/morphe-patches/commit/ac8ef174752f50748827dc671ff5f0e2dffba7d5))",
+  "download_url": "https://github.com/dieroboter/morphe-patches/releases/download/v1.8.0-dev.18/patches-1.8.0-dev.18.mpp",
   "signature_download_url": "",
-  "version": "1.8.0-dev.17"
+  "version": "1.8.0-dev.18"
 }
