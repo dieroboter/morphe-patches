@@ -1,3 +1,11 @@
+## [1.8.0-dev.15](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.14...v1.8.0-dev.15) (2026-12-26)
+
+### Bug Fixes
+
+* assert before mutating in File Manager microG support ([b8577ee](https://github.com/dieroboter/morphe-patches/commit/b8577eeb04892d08f259d1a55fbd0108b820044e))
+* merge and deletion guards in Flappy Bird patches ([85cf83a](https://github.com/dieroboter/morphe-patches/commit/85cf83a6ee10aae4f42f2566a70f4e30554e2dbd))
+* validate before mutating in MediaInfo ([a5be60e](https://github.com/dieroboter/morphe-patches/commit/a5be60e672adcf0de04d41e9e1b5fc0ed92c4a96))
+
 ## [1.8.0-dev.14](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.13...v1.8.0-dev.14) (2026-12-26)
 
 ### Bug Fixes
