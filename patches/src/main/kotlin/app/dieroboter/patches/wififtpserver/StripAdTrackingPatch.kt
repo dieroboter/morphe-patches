@@ -65,8 +65,6 @@ val stripAdTrackingPatch = resourcePatch(
                         "$AD_PERMISSIONS, found $removedNames."
                 )
             }
-            deadPermissions.forEach { it.parentNode?.removeChild(it) }
-
             val application = document
                 .getElementsByTagName("application")
                 .item(0) as Element
@@ -101,6 +99,7 @@ val stripAdTrackingPatch = resourcePatch(
                     )
                 }
             }
+            deadPermissions.forEach { it.parentNode?.removeChild(it) }
             deadChildren.forEach { application.removeChild(it) }
         }
     }
