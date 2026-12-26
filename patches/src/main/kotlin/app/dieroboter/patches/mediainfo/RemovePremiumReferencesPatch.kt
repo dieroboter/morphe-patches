@@ -171,11 +171,14 @@ val removePremiumReferencesPatch = resourcePatch(
         val category = categories.item(0) as Element
         // The category must be the premium one, identified by its title
         // attribute on the parsed element, not by text anywhere in the
-        // file. Namespace-aware parsing keeps the qualified name.
-        if (category.getAttribute("android:title") != "@string/premium_title") {
+        // file. Queried by namespace URI, not the literal android: prefix.
+        val categoryTitle = category.getAttributeNS(
+            "http://schemas.android.com/apk/res/android", "title"
+        )
+        if (categoryTitle != "@string/premium_title") {
             throw PatchException(
                 "MediaInfo anchor failed: PreferenceCategory in $settingsPath " +
-                    "has title \"${category.getAttribute("android:title")}\" " +
+                    "has title \"$categoryTitle\" " +
                     "(expected @string/premium_title)."
             )
         }
@@ -211,7 +214,10 @@ val removePremiumReferencesPatch = resourcePatch(
         val subscribeItems = mutableListOf<Node>()
         for (i in 0 until menuItems.length) {
             val element = menuItems.item(i) as Element
-            if (element.getAttribute("android:id") == "@id/action_subscribe") {
+            val itemId = element.getAttributeNS(
+                "http://schemas.android.com/apk/res/android", "id"
+            )
+            if (itemId == "@id/action_subscribe") {
                 subscribeItems += element
             }
         }
