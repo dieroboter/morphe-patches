@@ -169,6 +169,13 @@ private fun MutableMethod.requireRegisterDead(register: Int, from: Int, where: S
             if (!writesFirst) {
                 throw PatchException("Scratch v$register is live in $where")
             }
+            // A throwing write does not take effect; the handler
+            // still sees the clobbered value.
+            if (insn.opcode.canThrow()) {
+                handlers.forEach { (start, end, handler) ->
+                    if (i in start until end) queue.add(handler)
+                }
+            }
             continue
         }
         if (insn.opcode.name.startsWith("RETURN")) {
@@ -938,6 +945,14 @@ val widescreenPatch = bytecodePatch(
             // must be dead at its clobber point.
             val iput = requireFirstIndex {
                 it.opcode == Opcode.IPUT && it.refString() == "Lcom/dotgears/flappy/e;->f:I"
+            }
+            // The rewrite emits iput v0, p0; the matched receiver
+            // must actually be p0.
+            val iputInsn = implementation!!.instructions[iput]
+            if (iputInsn !is TwoRegisterInstruction ||
+                iputInsn.registerB != implementation!!.registerCount - paramRegisters
+            ) {
+                throw PatchException("Unexpected receiver register on e.f iput in e init")
             }
             val call = requireFirstIndex { it.refString() == "Lcom/dotgears/g;->c(II)V" }
             val callInsn = implementation!!.instructions[call]

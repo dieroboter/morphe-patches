@@ -203,6 +203,8 @@ val modernAudioPatch = bytecodePatch(
                 }
                 if (ctorInsn !is FiveRegisterInstruction ||
                     ctorInsn.registerCount != 4 ||
+                    ctorInsn.registerC != reg ||
+                    ctorInsn.registerD != implementation!!.registerCount - 1 ||
                     literals != listOf(3, 0) ||
                     constRegisters[0] != ctorInsn.registerE ||
                     constRegisters[1] != ctorInsn.registerF

@@ -454,6 +454,13 @@ val removeAdsAndServicesPatch = bytecodePatch(
                                 "in the scene dispatcher"
                         )
                     }
+                    // A throwing write does not take effect; the
+                    // handler still sees the removed value.
+                    if (insn.opcode.canThrow()) {
+                        handlers.forEach { (start, end, handler) ->
+                            if (i in start until end) queue.add(handler)
+                        }
+                    }
                     continue
                 }
                 if (insn.opcode.name.startsWith("RETURN")) continue
