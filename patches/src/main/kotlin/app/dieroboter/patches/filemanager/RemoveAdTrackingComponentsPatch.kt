@@ -40,19 +40,20 @@ private val TELEMETRY_RECEIVERS = setOf(
 private fun Element.androidName() = getAttribute("android:name")
 
 /**
- * Removes the elements with the given tag whose android:name is in
- * [names], asserting each expected name matched exactly once first: a
+ * Collects the elements with the given tag whose android:name is in
+ * [names], asserting each expected name matched exactly once: a
  * count-only check would let a duplicate mask a renamed or dropped
- * component, and removing before asserting would leave a failed anchor
- * half-applied. [expected] defaults to [names]; the sdk-23 permission
- * pass expects only the AD_ID subset.
+ * component. Nothing is removed here; the caller validates every tag
+ * first, so a failed anchor cannot leave earlier tags already removed
+ * when the document writes back on close. [expected] defaults to
+ * [names]; the sdk-23 permission pass expects only the AD_ID subset.
  */
-private fun removeNamed(
+private fun collectNamed(
     document: Document,
     tag: String,
     names: Set<String>,
     expected: Set<String> = names
-) {
+): List<Node> {
     val nodes = document.getElementsByTagName(tag)
     val dead = mutableListOf<Node>()
     val counts = names.associateWith { 0 }.toMutableMap()
@@ -73,7 +74,7 @@ private fun removeNamed(
                 "(expected each of $expected exactly once)."
         )
     }
-    dead.forEach { it.parentNode?.removeChild(it) }
+    return dead
 }
 
 /**
@@ -115,19 +116,23 @@ val removeAdTrackingComponentsPatch = resourcePatch(
 
     execute {
         document("AndroidManifest.xml").use { document ->
-            removeNamed(document, "uses-permission", TRACKING_PERMISSIONS)
+            // Validate every tag before removing anything, so a failed
+            // anchor cannot leave earlier removals written back on close.
+            val dead = mutableListOf<Node>()
+            dead += collectNamed(document, "uses-permission", TRACKING_PERMISSIONS)
             // AD_ID is declared a second time as uses-permission-sdk-23;
             // removing only the plain element leaves it granted. It is
             // the only tracking permission with the sdk-23 form in 3.8.7.
-            removeNamed(
+            dead += collectNamed(
                 document,
                 "uses-permission-sdk-23",
                 TRACKING_PERMISSIONS,
                 expected = setOf("com.google.android.gms.permission.AD_ID")
             )
-            removeNamed(document, "provider", INIT_PROVIDERS)
-            removeNamed(document, "service", TELEMETRY_SERVICES)
-            removeNamed(document, "receiver", TELEMETRY_RECEIVERS)
+            dead += collectNamed(document, "provider", INIT_PROVIDERS)
+            dead += collectNamed(document, "service", TELEMETRY_SERVICES)
+            dead += collectNamed(document, "receiver", TELEMETRY_RECEIVERS)
+            dead.forEach { it.parentNode?.removeChild(it) }
         }
     }
 }

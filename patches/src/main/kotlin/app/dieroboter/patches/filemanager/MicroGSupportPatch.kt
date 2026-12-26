@@ -43,7 +43,11 @@ private val microGManifestPatch = resourcePatch {
         document("AndroidManifest.xml").use { document ->
             val application = document
                 .getElementsByTagName("application")
-                .item(0) as Element
+                .item(0) as? Element
+                ?: throw PatchException(
+                    "microG support anchor failed: no application element " +
+                        "in AndroidManifest.xml."
+                )
 
             // Update in place if a future stock build (or a re-patch)
             // already declares the entry; appending a second meta-data
@@ -226,10 +230,6 @@ val microGSupportPatch = bytecodePatch(
                 )
             }
         }
-        for ((method, index, smali) in edits) {
-            method.replaceInstruction(index, smali)
-        }
-
         // The Play services availability check (GooglePlayServicesUtil,
         // ax/md/g in 3.8.7) verifies the installed GMS package's version
         // and signature; against Morphe MicroG it reports unsupported and
@@ -246,8 +246,6 @@ val microGSupportPatch = bytecodePatch(
                 "microG support anchor failed: availability check has no v0 register."
             )
         }
-        availabilityMethod.addInstructions(0, "const/4 v0, 0x0\nreturn v0")
-
         // The app resolves a picked account name by scanning
         // AccountManager.getAccountsByType (ax/mg/a in 3.8.7). Since
         // Android 8 the authenticator controls account visibility, and
@@ -292,6 +290,12 @@ val microGSupportPatch = bytecodePatch(
                 "microG support anchor failed: ax/mg/a->a lacks 2 scratch registers."
             )
         }
+        // Every anchor validated; only now mutate bytecode, so a
+        // failed check cannot leave a half-rerouted build behind.
+        for ((method, index, smali) in edits) {
+            method.replaceInstruction(index, smali)
+        }
+        availabilityMethod.addInstructions(0, "const/4 v0, 0x0\nreturn v0")
         accountMethod.addInstructions(
             0,
             """
