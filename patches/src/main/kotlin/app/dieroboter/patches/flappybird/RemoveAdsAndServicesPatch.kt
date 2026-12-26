@@ -218,6 +218,23 @@ val removeAdsAndServicesPatch = bytecodePatch(
                         "makes the v4 liveness scan untrustworthy"
                 )
             }
+            // The deleted span must be disjoint from refresh and
+            // from the killing write the liveness verdict relied on;
+            // deleting either would mutate before failing, or
+            // clobber a live v4.
+            val requestSpan = requestStart until requestStart + 4
+            if (refresh in requestSpan) {
+                throw PatchException(
+                    "refreshDrawableState sits inside the deleted " +
+                        "ad-request block in GameActivity.b()"
+                )
+            }
+            if (killIndex != null && killIndex in requestSpan) {
+                throw PatchException(
+                    "v4 killing write sits inside the deleted " +
+                        "ad-request block in GameActivity.b()"
+                )
+            }
             removeInstructions(requestStart, 4)
             // The deletion shifts refresh if it sat after the request
             // block; look it up again for the insertion point.
@@ -437,7 +454,7 @@ val removeAdsAndServicesPatch = bytecodePatch(
                     as? FiveRegisterInstruction ?: return@filter false
                 if (callInsn.opcode != Opcode.INVOKE_VIRTUAL) return@filter false
                 val prev = implementation!!.instructions[index - 1]
-                (prev.opcode == Opcode.CONST_4 || prev.opcode == Opcode.CONST_16) &&
+                prev.opcode == Opcode.CONST_16 &&
                     prev is NarrowLiteralInstruction && prev.narrowLiteral == 0xb &&
                     prev is OneRegisterInstruction &&
                     prev.registerA == callInsn.registerD
