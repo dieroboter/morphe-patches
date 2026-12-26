@@ -16,7 +16,11 @@ private val disableCrashlyticsCollectionResourcePatch = resourcePatch {
         document("AndroidManifest.xml").use { document ->
             val application = document
                 .getElementsByTagName("application")
-                .item(0) as Element
+                .item(0) as? Element
+                ?: throw PatchException(
+                    "WiFi FTP Server anchor failed: no application element " +
+                        "in AndroidManifest.xml."
+                )
 
             // Update the flag in place if the build already ships it;
             // appending a second meta-data with the same name would leave

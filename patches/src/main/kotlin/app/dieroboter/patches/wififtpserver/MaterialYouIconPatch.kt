@@ -86,42 +86,45 @@ val materialYouIconPatch = resourcePatch(
     compatibleWith(COMPATIBILITY_WIFI_FTP_SERVER)
 
     execute {
-        document("res/values/colors.xml").use { document ->
-            // Update in place if a future build already defines the color;
-            // appending a duplicate would fail resource encoding. Update
-            // every existing entry, so a duplicate cannot leave a stale
-            // value winning.
-            val colors = document.getElementsByTagName("color")
-            val existing = (0 until colors.length)
-                .map { colors.item(it) as Element }
-                .filter { it.getAttribute("name") == "ic_launcher_background" }
-            val targets = existing.ifEmpty {
-                listOf(document.createElement("color").also {
-                    it.setAttribute("name", "ic_launcher_background")
-                    document.documentElement.appendChild(it)
-                })
-            }
-            targets.forEach { it.textContent = ICON_BLUE }
-        }
-
-        fun writeResource(path: String, content: String) {
-            val file = get(path, copy = false)
-            file.parentFile?.mkdirs()
-            file.writeText(content)
-        }
-
-        writeResource("res/drawable/ic_launcher_foreground.xml", FOREGROUND_XML)
-        writeResource("res/drawable/ic_launcher_monochrome.xml", MONOCHROME_XML)
-        writeResource("res/drawable-anydpi-v26/ic_launcher.xml", ADAPTIVE_ICON_XML)
-
-        document("AndroidManifest.xml").use { document ->
-            val application = document
+        // Validate the manifest anchor before writing colors or icon
+        // files, so a missing application element cannot leave them
+        // already written.
+        document("AndroidManifest.xml").use { manifest ->
+            val application = manifest
                 .getElementsByTagName("application")
                 .item(0) as? Element
                 ?: throw PatchException(
                     "WiFi FTP Server anchor failed: no application element " +
                         "in AndroidManifest.xml."
                 )
+            document("res/values/colors.xml").use { document ->
+                // Update in place if a future build already defines the color;
+                // appending a duplicate would fail resource encoding. Update
+                // every existing entry, so a duplicate cannot leave a stale
+                // value winning.
+                val colors = document.getElementsByTagName("color")
+                val existing = (0 until colors.length)
+                    .map { colors.item(it) as Element }
+                    .filter { it.getAttribute("name") == "ic_launcher_background" }
+                val targets = existing.ifEmpty {
+                    listOf(document.createElement("color").also {
+                        it.setAttribute("name", "ic_launcher_background")
+                        document.documentElement.appendChild(it)
+                    })
+                }
+                targets.forEach { it.textContent = ICON_BLUE }
+            }
+
+            fun writeResource(path: String, content: String) {
+                val file = get(path, copy = false)
+                file.parentFile?.mkdirs()
+                file.writeText(content)
+            }
+
+            writeResource("res/drawable/ic_launcher_foreground.xml", FOREGROUND_XML)
+            writeResource("res/drawable/ic_launcher_monochrome.xml", MONOCHROME_XML)
+            writeResource("res/drawable-anydpi-v26/ic_launcher.xml", ADAPTIVE_ICON_XML)
+
             application.setAttribute("android:icon", "@drawable/ic_launcher")
             application.setAttribute("android:roundIcon", "@drawable/ic_launcher")
         }

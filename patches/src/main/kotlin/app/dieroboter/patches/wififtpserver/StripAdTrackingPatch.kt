@@ -67,7 +67,11 @@ val stripAdTrackingPatch = resourcePatch(
             }
             val application = document
                 .getElementsByTagName("application")
-                .item(0) as Element
+                .item(0) as? Element
+                ?: throw PatchException(
+                    "WiFi FTP Server anchor failed: no application element " +
+                        "in AndroidManifest.xml."
+                )
             val expectedChildren = mapOf(
                 "meta-data" to ADS_APPLICATION_ID_META,
                 "provider" to MOBILE_ADS_INIT_PROVIDER,
