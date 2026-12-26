@@ -1,3 +1,9 @@
+## [1.8.0-dev.11](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.10...v1.8.0-dev.11) (2026-12-26)
+
+### Bug Fixes
+
+* CFG and register guards in Flappy Bird widescreen and audio patches ([a9bfddc](https://github.com/dieroboter/morphe-patches/commit/a9bfddc0404147d542d839b5ef753ed7c11b84c9))
+
 ## [1.8.0-dev.10](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.9...v1.8.0-dev.10) (2026-12-25)
 
 ### Bug Fixes
