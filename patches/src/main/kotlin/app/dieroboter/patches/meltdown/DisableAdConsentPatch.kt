@@ -173,7 +173,11 @@ val disableAdConsentPatch = bytecodePatch(
                     target !in setEnabledIndex + 1..effectiveEnd)
         }
         val handlerEscapes = method.implementation!!.tryBlocks.any { tryBlock ->
-            val block = tryBlock as? BuilderTryBlock ?: return@any false
+            val block = tryBlock as? BuilderTryBlock
+                ?: throw PatchException(
+                    "Unexpected try block type in setupGAM; the CFG " +
+                        "guard cannot be trusted"
+                )
             val overlapsSpan = block.start.location.index <= effectiveEnd &&
                 block.end.location.index > setEnabledIndex
             overlapsSpan && block.exceptionHandlers.any { handler ->
@@ -201,7 +205,11 @@ val disableAdConsentPatch = bytecodePatch(
         // In 2.2.148 the const and call are adjacent (indices 9 and
         // 10) with no such target.
         val handlerMerges = method.implementation!!.tryBlocks.any { tryBlock ->
-            val block = tryBlock as? BuilderTryBlock ?: return@any false
+            val block = tryBlock as? BuilderTryBlock
+                ?: throw PatchException(
+                    "Unexpected try block type in setupGAM; the CFG " +
+                        "guard cannot be trusted"
+                )
             block.exceptionHandlers.any { handler ->
                 handler.handler.location.index in constIndex + 1..setEnabledIndex
             }
