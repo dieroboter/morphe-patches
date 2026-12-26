@@ -209,6 +209,16 @@ val microGSupportPatch = bytecodePatch(
                     ) {
                         val register =
                             (instruction as OneRegisterInstruction).registerA
+                        // const-string/jumbo encodes the register in
+                        // 8 bits; a method past v255 cannot be rewritten
+                        // in place.
+                        if (register > 255) {
+                            throw PatchException(
+                                "microG support anchor failed: \"$key\" load " +
+                                    "register v$register exceeds const-string/jumbo " +
+                                    "8-bit register encoding."
+                            )
+                        }
                         // Always jumbo: a plain const-string cannot
                         // encode a string-table index past 65535, and a
                         // replacement string new to the dex can land
