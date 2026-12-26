@@ -909,14 +909,15 @@ val widescreenPatch = bytecodePatch(
                 if (outerBranch.opcode != Opcode.IF_EQZ) {
                     throw PatchException("Unexpected K.h branch in scene update")
                 }
+                // Delete the P.h block: iget P, iget-boolean h, if, trigger
+                // invoke, const 0xa, call C invoke (6 instructions).
+                // Check its interior before mutating anything, so a
+                // failed check leaves the method untouched.
+                requireNoInteriorTargets(blockStart, 6, "scene update trigger block")
                 replaceInstruction(
                     aCall - 2,
                     BuilderInstruction21t(Opcode.IF_EQZ, outerBranch.registerA, landingLabel),
                 )
-
-                // Delete the P.h block: iget P, iget-boolean h, if, trigger
-                // invoke, const 0xa, call C invoke (6 instructions).
-                requireNoInteriorTargets(blockStart, 6, "scene update trigger block")
                 removeInstructions(blockStart, 6)
 
                 // Insert the e.F gate between call A and call B, built as
@@ -956,10 +957,20 @@ val widescreenPatch = bytecodePatch(
                 // v9, clobbers v0..v7 (v0 ends as p0), and restores
                 // v8 to 0 at the end; assert the replaced call really
                 // passes those registers and v0..v7 are dead after it.
+                // move-object v0, p0 encodes p0 in 4 bits, so the
+                // method must be an instance method with p0 <= 15,
+                // and the call's receiver must be that same p0.
+                val paramRegisters = parameterTypes.sumOf {
+                    if (it.toString() == "J" || it.toString() == "D") 2 else 1
+                } + 1
+                val p0 = implementation!!.registerCount - paramRegisters
                 val headInsn = implementation!!.instructions[head]
-                if (headInsn.opcode != Opcode.INVOKE_VIRTUAL ||
+                if (AccessFlags.STATIC.isSet(accessFlags) ||
+                    p0 !in 0..15 ||
+                    headInsn.opcode != Opcode.INVOKE_VIRTUAL ||
                     headInsn !is FiveRegisterInstruction ||
                     headInsn.registerCount != 5 ||
+                    headInsn.registerC != p0 ||
                     headInsn.registerD != 0 ||
                     headInsn.registerG != 9
                 ) {
@@ -971,6 +982,38 @@ val widescreenPatch = bytecodePatch(
                     requireRegisterDead(
                         register, head + 1, "scene update scene head"
                     )
+                }
+                // v8 is live after the head (it is the zero argument
+                // throughout the method), so deadness does not hold;
+                // restoring it to 0 is sound only if it is known to
+                // be 0 at the head: the last write to v8 before the
+                // head must be a const 0 load, with no branch or
+                // handler landing between that load and the head
+                // (such a path would reach the head without it).
+                // Failing that, v8 must at least be dead after it.
+                val instrs = implementation!!.instructions
+                val v8Load = (head - 1 downTo 0).firstOrNull { index ->
+                    val insn = instrs[index]
+                    val regA = (insn as? OneRegisterInstruction)?.registerA
+                    (insn.opcode.setsRegister() && regA == 8) ||
+                        (insn.opcode.setsWideRegister() &&
+                            (regA == 8 || regA == 7))
+                }
+                val v8KnownZero = v8Load != null &&
+                    (instrs[v8Load].opcode == Opcode.CONST_4 ||
+                        instrs[v8Load].opcode == Opcode.CONST_16) &&
+                    (instrs[v8Load] as? NarrowLiteralInstruction)
+                        ?.narrowLiteral == 0 &&
+                    branchEdges().none { (_, target) ->
+                        target in v8Load + 1..head
+                    } &&
+                    implementation!!.tryBlocks.none { block ->
+                        block.exceptionHandlers.any { handler ->
+                            handler.handler.location.index in v8Load + 1..head
+                        }
+                    }
+                if (!v8KnownZero) {
+                    requireRegisterDead(8, head + 1, "scene update scene head")
                 }
                 removeInstruction(head)
                 addInstructions(head, SCENE_HEAD_BLOCK)

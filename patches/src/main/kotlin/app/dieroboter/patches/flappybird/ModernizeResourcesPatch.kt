@@ -86,7 +86,8 @@ val modernizeResourcesPatch = resourcePatch(
                     "Expected permissions $deadPermissions in the manifest, found $removedNames"
                 )
             }
-            val application = document.getElementsByTagName("application").item(0) as Element
+            val application = document.getElementsByTagName("application").item(0) as? Element
+                ?: throw PatchException("No application element in AndroidManifest.xml")
             // The port points the icon at @mipmap/ic_launcher, but this app's
             // resource table has no mipmap type and the resource coder cannot
             // resolve a reference into a type that does not exist in the
@@ -191,15 +192,20 @@ val modernizeResourcesPatch = resourcePatch(
                 .filter { it.getAttribute("name").startsWith("common_signin") }
                 .forEach { it.parentNode?.removeChild(it) }
             // Update in place if a future build already defines the color;
-            // appending a duplicate would fail resource encoding.
-            val background = (0 until colors.length)
+            // appending a duplicate would fail resource encoding. Update
+            // every duplicate, so no stale entry can win.
+            val backgrounds = (0 until colors.length)
                 .map { colors.item(it) as Element }
-                .firstOrNull { it.getAttribute("name") == "ic_launcher_background" }
-                ?: document.createElement("color").also {
-                    it.setAttribute("name", "ic_launcher_background")
-                    document.documentElement.appendChild(it)
+                .filter { it.getAttribute("name") == "ic_launcher_background" }
+                .ifEmpty {
+                    listOf(
+                        document.createElement("color").also {
+                            it.setAttribute("name", "ic_launcher_background")
+                            document.documentElement.appendChild(it)
+                        }
+                    )
                 }
-            background.textContent = "#ff4ec0ca"
+            backgrounds.forEach { it.textContent = "#ff4ec0ca" }
         }
 
         // Strings: drop the sign-in button texts (default values and every locale).

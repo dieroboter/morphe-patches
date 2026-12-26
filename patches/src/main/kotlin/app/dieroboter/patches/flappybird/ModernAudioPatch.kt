@@ -13,8 +13,6 @@ import com.android.tools.smali.dexlib2.builder.BuilderSwitchPayload
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.immutable.value.ImmutableFloatEncodedValue
 import com.android.tools.smali.dexlib2.immutable.value.ImmutableLongEncodedValue
@@ -342,102 +340,10 @@ val modernAudioPatch = bytecodePatch(
             val superCall = requireFirstIndex {
                 it.opcode == Opcode.INVOKE_SUPER && it.refString()?.endsWith("->onCreate(Landroid/os/Bundle;)V") == true
             }
-            // The hook writes v0; it must be dead after the super call
-            // (first later mention a clean overwrite, read-modify-write
-            // and wide reads based one below count as reads), without
-            // relying on another patch overwriting it first.
-            val instrs = implementation!!.instructions
-            var killIndex: Int? = null
-            for (i in superCall + 1 until instrs.size) {
-                val insn = instrs[i]
-                val wide = insn.opcode.setsWideRegister() ||
-                    insn.opcode.name.contains("WIDE") ||
-                    insn.opcode.name.contains("LONG") ||
-                    insn.opcode.name.contains("DOUBLE")
-                fun withWideHigh(list: List<Int>) =
-                    if (wide) list + list.map { it + 1 } else list
-                val regs = when (insn) {
-                    is ThreeRegisterInstruction -> withWideHigh(
-                        listOf(insn.registerA, insn.registerB, insn.registerC)
-                    )
-                    is TwoRegisterInstruction ->
-                        withWideHigh(listOf(insn.registerA, insn.registerB))
-                    is OneRegisterInstruction -> withWideHigh(listOf(insn.registerA))
-                    is FiveRegisterInstruction -> listOf(
-                        insn.registerC, insn.registerD, insn.registerE,
-                        insn.registerF, insn.registerG,
-                    ).take(insn.registerCount)
-                    is RegisterRangeInstruction ->
-                        (insn.startRegister until
-                            insn.startRegister + insn.registerCount).toList()
-                    else -> emptyList()
-                }
-                if (0 !in regs) continue
-                val sources = when (insn) {
-                    is ThreeRegisterInstruction ->
-                        withWideHigh(listOf(insn.registerB, insn.registerC))
-                    is TwoRegisterInstruction -> withWideHigh(
-                        if (insn.opcode.name.endsWith("_2ADDR")) {
-                            listOf(insn.registerA, insn.registerB)
-                        } else {
-                            listOf(insn.registerB)
-                        }
-                    )
-                    else -> emptyList()
-                }
-                val regA = (insn as? OneRegisterInstruction)?.registerA
-                val writesFirst = ((insn.opcode.setsRegister() && regA == 0) ||
-                    (insn.opcode.setsWideRegister() && regA == 0)) &&
-                    0 !in sources
-                if (!writesFirst) {
-                    throw PatchException(
-                        "v0 is live after super.onCreate in GameActivity.onCreate"
-                    )
-                }
-                killIndex = i
-                break
-            }
-            // The scan is linear, so it is only trusted when no branch,
-            // switch, or exception handler can enter, leave, or skip
-            // past the span up to the killing write. Targeting the
-            // super call itself is safe: it re-runs before the hook
-            // clobbers v0 again.
-            val effectiveEnd = killIndex ?: instrs.lastIndex
-            val branchEdges = mutableListOf<Pair<Int, Int>>()
-            instrs.forEachIndexed { index, insn ->
-                if (insn is BuilderOffsetInstruction) {
-                    val target = insn.target.location.instruction
-                    if (target is BuilderSwitchPayload) {
-                        target.switchElements.forEach { element ->
-                            branchEdges += index to element.target.location.index
-                        }
-                    } else if (insn.opcode != Opcode.FILL_ARRAY_DATA) {
-                        branchEdges += index to insn.target.location.index
-                    }
-                }
-            }
-            val jumpedInto = branchEdges.any { (from, target) ->
-                from !in superCall + 1..effectiveEnd &&
-                    target in superCall + 1..effectiveEnd
-            }
-            val jumpedOut = branchEdges.any { (from, target) ->
-                from in superCall..effectiveEnd &&
-                    target != superCall && target !in superCall + 1..effectiveEnd
-            }
-            val handlerEscapes = implementation!!.tryBlocks.any { block ->
-                val start = block.start.location.index
-                val end = block.end.location.index
-                start <= effectiveEnd && end > superCall &&
-                    block.exceptionHandlers.any { handler ->
-                        handler.handler.location.index !in superCall + 1..effectiveEnd
-                    }
-            }
-            if (jumpedInto || jumpedOut || handlerEscapes) {
-                throw PatchException(
-                    "Control flow in GameActivity.onCreate makes the " +
-                        "v0 liveness scan untrustworthy"
-                )
-            }
+            // The hook writes v0; it must be dead after the super
+            // call on every path, without relying on another patch
+            // overwriting it first.
+            requireRegisterDeadOnAllPaths(0, superCall + 1, "GameActivity.onCreate")
             addInstructions(
                 superCall + 1,
                 """

@@ -6,6 +6,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.dieroboter.patches.shared.Constants.COMPATIBILITY_FLAPPY_BIRD
+import com.android.tools.smali.dexlib2.AccessFlags
 
 /*
  * Gamepad A / X / Start, keyboard Space / Enter and D-pad centre / up act as a tap.
@@ -131,6 +132,11 @@ val controllerKeyboardPatch = bytecodePatch(
             addSmaliMethod("fbxIsFlapKey", listOf("I", "Landroid/view/KeyEvent;"), "Z", 2, IS_FLAP_KEY)
             addSmaliMethod("fbxPress", emptyList(), "V", 16, PRESS, static = false)
             requireMethod("onKeyDown", "I", "Landroid/view/KeyEvent;").apply {
+                // The hook passes p0/p1/p2 as this/keyCode/event; a
+                // static method would shift every parameter register.
+                if (AccessFlags.STATIC.isSet(accessFlags)) {
+                    throw PatchException("GameActivity.onKeyDown is static")
+                }
                 // The hook writes v0; it must be a local, not p0 (this).
                 val paramRegisters = parameterTypes.sumOf {
                     if (it.toString() == "J" || it.toString() == "D") 2 else 1

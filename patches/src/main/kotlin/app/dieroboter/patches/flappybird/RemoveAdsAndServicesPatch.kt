@@ -78,8 +78,12 @@ val removeAdsAndServicesPatch = bytecodePatch(
                         "block in GameActivity.b()"
                 )
             }
-            removeInstructions(requestStart, 4)
-
+            // Validate the refreshDrawableState hook and the v4
+            // scratch before deleting anything, so a failed check
+            // leaves the method untouched. The checks run on the
+            // pre-deletion indices; they reject every edge into or
+            // out of the liveness span, so the verdict still holds
+            // once the request block above is gone.
             // Hide the banner right after it is created and refreshed.
             val refresh = requireFirstIndex {
                 it.refString() == "Lcom/google/ads/AdView;->refreshDrawableState()V"
@@ -214,8 +218,14 @@ val removeAdsAndServicesPatch = bytecodePatch(
                         "makes the v4 liveness scan untrustworthy"
                 )
             }
+            removeInstructions(requestStart, 4)
+            // The deletion shifts refresh if it sat after the request
+            // block; look it up again for the insertion point.
+            val refreshAfterDelete = requireFirstIndex {
+                it.refString() == "Lcom/google/ads/AdView;->refreshDrawableState()V"
+            }
             addInstructions(
-                refresh + 1,
+                refreshAfterDelete + 1,
                 """
                 const/4 v4, 0x4
                 invoke-virtual {v$receiver, v4}, Lcom/google/ads/AdView;->setVisibility(I)V
@@ -239,7 +249,12 @@ val removeAdsAndServicesPatch = bytecodePatch(
                 callInsn !is FiveRegisterInstruction ||
                 callInsn.opcode != Opcode.INVOKE_VIRTUAL ||
                 (constInsn as OneRegisterInstruction).registerA > 15 ||
-                (constInsn as OneRegisterInstruction).registerA != callInsn.registerD
+                (constInsn as OneRegisterInstruction).registerA != callInsn.registerD ||
+                // Receiver and argument must differ: the rewrite puts
+                // the constant in the argument register right before
+                // the re-inserted invoke, which would clobber an
+                // aliased receiver.
+                callInsn.registerC == (constInsn as OneRegisterInstruction).registerA
             ) {
                 throw PatchException("Unexpected visibility constant in com.dotgears.b.run()")
             }
@@ -420,6 +435,7 @@ val removeAdsAndServicesPatch = bytecodePatch(
                 // (add-int/lit8 and friends) that happens to precede it.
                 val callInsn = implementation!!.instructions[index]
                     as? FiveRegisterInstruction ?: return@filter false
+                if (callInsn.opcode != Opcode.INVOKE_VIRTUAL) return@filter false
                 val prev = implementation!!.instructions[index - 1]
                 (prev.opcode == Opcode.CONST_4 || prev.opcode == Opcode.CONST_16) &&
                     prev is NarrowLiteralInstruction && prev.narrowLiteral == 0xb &&
