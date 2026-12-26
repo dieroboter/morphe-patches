@@ -77,20 +77,27 @@ val disableCrashlyticsPatch = bytecodePatch(
         val wrapperClassType = CrashlyticsWrapperFingerprint.method.definingClass
         val wrapperClass = mutableClassDefBy(wrapperClassType)
 
-        // Both sinks must match exactly; if R8 renames b or c in a future
+        // Both sinks must match exactly, counted per method: an
+        // aggregate count would let two copies of one sink mask the
+        // absence of the other. If R8 renames b or c in a future
         // build, fail loudly instead of silently leaving reporting on.
-        val targets = wrapperClass.methods.filter { method ->
-            method.returnType == "V" && (
-                (method.name == "b" && method.parameterTypes.map { it.toString() } == listOf("Ljava/lang/String;")) ||
-                    (method.name == "c" && method.parameterTypes.map { it.toString() } == listOf("Ljava/lang/Throwable;"))
-                )
+        val bTargets = wrapperClass.methods.filter { method ->
+            method.returnType == "V" && method.name == "b" &&
+                method.parameterTypes.map { it.toString() } ==
+                listOf("Ljava/lang/String;")
         }
-        if (targets.size != 2) {
+        val cTargets = wrapperClass.methods.filter { method ->
+            method.returnType == "V" && method.name == "c" &&
+                method.parameterTypes.map { it.toString() } ==
+                listOf("Ljava/lang/Throwable;")
+        }
+        if (bTargets.size != 1 || cTargets.size != 1) {
             throw PatchException(
-                "Crashlytics wrapper anchor failed: matched ${targets.size} sink methods (expected 2)",
+                "Crashlytics wrapper anchor failed: matched " +
+                    "b=${bTargets.size}, c=${cTargets.size} (expected 1 each)",
             )
         }
-        targets.forEach { method ->
+        (bTargets + cTargets).forEach { method ->
             method.addInstructions(0, "return-void")
         }
     }
