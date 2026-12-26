@@ -1,3 +1,9 @@
+## [1.8.0-dev.14](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.13...v1.8.0-dev.14) (2026-12-26)
+
+### Bug Fixes
+
+* null and liveness guards in Flappy Bird patches ([dda1b53](https://github.com/dieroboter/morphe-patches/commit/dda1b534f0024df86c090b00f17ca52b0fd066fa))
+
 ## [1.8.0-dev.13](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.12...v1.8.0-dev.13) (2026-12-26)
 
 ### Bug Fixes

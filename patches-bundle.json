@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-26T00:23:59",
-  "description": "## [1.8.0-dev.13](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.12...v1.8.0-dev.13) (2026-12-26)\n\n### Bug Fixes\n\n* assert before mutating premium strings in MediaInfo ([43e8241](https://github.com/dieroboter/morphe-patches/commit/43e82410f7c518c1292450c056c9aabda3179d03))\n* assert before mutating pro button in WiFi FTP Server ([0d25e5c](https://github.com/dieroboter/morphe-patches/commit/0d25e5c5daabef812e0828087fbd3b39a8b67650))\n* assert before mutating settings rows in GIF Maker ([4c54837](https://github.com/dieroboter/morphe-patches/commit/4c54837161b2d313b6c3aea88c22a43e2474b404))\n* handler-aware liveness and register asserts in Flappy Bird ([8654a1b](https://github.com/dieroboter/morphe-patches/commit/8654a1bb83cb32393e4460c41bded8b5fcb3c16b))",
-  "download_url": "https://github.com/dieroboter/morphe-patches/releases/download/v1.8.0-dev.13/patches-1.8.0-dev.13.mpp",
+  "created_at": "2026-12-26T00:30:21",
+  "description": "## [1.8.0-dev.14](https://github.com/dieroboter/morphe-patches/compare/v1.8.0-dev.13...v1.8.0-dev.14) (2026-12-26)\n\n### Bug Fixes\n\n* null and liveness guards in Flappy Bird patches ([dda1b53](https://github.com/dieroboter/morphe-patches/commit/dda1b534f0024df86c090b00f17ca52b0fd066fa))",
+  "download_url": "https://github.com/dieroboter/morphe-patches/releases/download/v1.8.0-dev.14/patches-1.8.0-dev.14.mpp",
   "signature_download_url": "",
-  "version": "1.8.0-dev.13"
+  "version": "1.8.0-dev.14"
 }
