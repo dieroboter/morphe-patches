@@ -10,20 +10,19 @@ private val AD_PERMISSIONS = setOf(
     "com.google.android.gms.permission.AD_ID",
     "android.permission.ACCESS_ADSERVICES_AD_ID",
     "android.permission.ACCESS_ADSERVICES_TOPICS",
-    "android.permission.ACCESS_ADSERVICES_ATTRIBUTION",
-    "com.amazon.privacypass.ATTEST"
+    "android.permission.ACCESS_ADSERVICES_ATTRIBUTION"
 )
 
 private const val ADS_APPLICATION_ID_META = "com.google.android.gms.ads.APPLICATION_ID"
 private const val MOBILE_ADS_INIT_PROVIDER = "com.google.android.gms.ads.MobileAdsInitProvider"
-private const val PRIVACY_PASS_LIBRARY = "com.amazon.privacypass"
 
 /**
  * Patch 3 (analysis list): strip the ad tracking surface from the manifest.
  *
- * Removes the ad identifier permissions, the Amazon Privacy Pass attestation
- * permission and library (added by the InMobi ad stack in 2.4.3), the AdMob
- * application ID meta-data and the MobileAds initialization provider.
+ * Removes the ad identifier permissions, the AdMob application ID meta-data
+ * and the MobileAds initialization provider. (The Amazon Privacy Pass
+ * permission and library the InMobi stack added in 2.4.3 are gone in 2.4.4,
+ * which swapped InMobi mediation for Facebook Audience Network.)
  * Depends on "Remove banner ads": without the
  * application ID the ads SDK throws if anything ever initializes it, so this must
  * never be applied while ads are still active.
@@ -32,8 +31,7 @@ private const val PRIVACY_PASS_LIBRARY = "com.amazon.privacypass"
 val stripAdTrackingPatch = resourcePatch(
     name = "Strip ad tracking permissions and app ID",
     description = "Removes the AdMob application ID, the MobileAds initialization provider, " +
-        "the ad identifier permissions (AD_ID and Ad Services) and the Amazon Privacy Pass " +
-        "attestation permission and library from the manifest. " +
+        "the ad identifier permissions (AD_ID and Ad Services) from the manifest. " +
         "Requires 'Remove banner ads'.",
     default = true
 ) {
@@ -44,7 +42,7 @@ val stripAdTrackingPatch = resourcePatch(
         document("AndroidManifest.xml").use { document ->
             // Both declaration forms: a tracking permission declared as
             // uses-permission-sdk-23 is still granted, so it must go too.
-            // None use the sdk-23 form in 2.4.3, so only the plain form is
+            // None use the sdk-23 form in 2.4.4, so only the plain form is
             // asserted below.
             val deadPermissions = mutableListOf<Node>()
             for (tag in listOf("uses-permission", "uses-permission-sdk-23")) {
@@ -74,8 +72,7 @@ val stripAdTrackingPatch = resourcePatch(
                 )
             val expectedChildren = mapOf(
                 "meta-data" to ADS_APPLICATION_ID_META,
-                "provider" to MOBILE_ADS_INIT_PROVIDER,
-                "uses-library" to PRIVACY_PASS_LIBRARY
+                "provider" to MOBILE_ADS_INIT_PROVIDER
             )
             val deadChildren = mutableListOf<Node>()
             val matchedCounts = expectedChildren.keys.associateWith { 0 }.toMutableMap()
@@ -90,8 +87,8 @@ val stripAdTrackingPatch = resourcePatch(
                         matchedCounts.getValue(node.tagName) + 1
                 }
             }
-            // The application ID meta-data, init provider and Privacy Pass
-            // library are each present exactly once in 2.4.3; a missing
+            // The application ID meta-data and init provider are each
+            // present exactly once in 2.4.4; a missing
             // or duplicated one means the manifest shape changed and the
             // strip is incomplete. Assert per element, not just a total
             // count a duplicate could satisfy while another is missing.
