@@ -1,3 +1,9 @@
+## [1.8.2-dev.2](https://github.com/dieroboter/morphe-patches/compare/v1.8.2-dev.1...v1.8.2-dev.2) (2027-01-02)
+
+### Bug Fixes
+
+* strip Facebook Audience Network components in WiFi FTP Server ([ae11036](https://github.com/dieroboter/morphe-patches/commit/ae1103616ecd7cda5daef0e5cca0c8bd523d8ab9))
+
 ## [1.8.2-dev.1](https://github.com/dieroboter/morphe-patches/compare/v1.8.1...v1.8.2-dev.1) (2027-01-02)
 
 ### Updated App Support
