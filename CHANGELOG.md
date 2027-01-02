@@ -1,3 +1,9 @@
+## [1.8.2-dev.1](https://github.com/dieroboter/morphe-patches/compare/v1.8.1...v1.8.2-dev.1) (2027-01-02)
+
+### Updated App Support
+
+* support WiFi FTP Server 2.4.4 ([bac218f](https://github.com/dieroboter/morphe-patches/commit/bac218fe66eed31e55ce26430917e82444df7348))
+
 ## [1.8.1](https://github.com/dieroboter/morphe-patches/compare/v1.8.0...v1.8.1) (2026-12-28)
 
 ### Bug Fixes
